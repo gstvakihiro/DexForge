@@ -12,12 +12,21 @@ export default function Home() {
         mais. Projeto em construção. 🚧
       </p>
 
-      <a
-        href={getGoogleLoginUrl()}
-        className="flex items-center gap-3 bg-white text-neutral-900 font-medium px-6 py-3 rounded-lg hover:bg-neutral-200 transition-colors"
-      >
-        Entrar com Google
-      </a>
+      <div className="flex flex-col items-center gap-3">
+        <Link
+          href="/pokemon"
+          className="bg-red-500 hover:bg-red-600 text-white font-medium px-6 py-3 rounded-lg transition-colors"
+        >
+          Explorar Pokédex
+        </Link>
+
+        <a
+          href={getGoogleLoginUrl()}
+          className="flex items-center gap-3 bg-white text-neutral-900 font-medium px-6 py-3 rounded-lg hover:bg-neutral-200 transition-colors"
+        >
+          Entrar com Google
+        </a>
+      </div>
 
       <Link
         href="/dashboard"
