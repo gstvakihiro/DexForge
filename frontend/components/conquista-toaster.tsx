@@ -3,16 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { EVENTO_CONQUISTA, type Conquista } from "@/lib/dashboard";
+import { EVENTO_SUBIU_NIVEL, type SubidaDeNivel } from "@/lib/nivel";
 
 const DURACAO_MS = 6000;
 
-interface Aviso {
-  chave: string;
-  conquista: Conquista;
-}
+type Aviso =
+  | { chave: string; tipo: "conquista"; conquista: Conquista }
+  | { chave: string; tipo: "nivel"; subida: SubidaDeNivel };
 
 /**
- * Mostra um aviso no canto da tela quando uma conquista é desbloqueada.
+ * Mostra um aviso no canto da tela quando uma conquista é desbloqueada
+ * ou quando o treinador sobe de nível.
  * Fica montado no layout, então funciona em qualquer página.
  */
 export default function ConquistaToaster() {
@@ -20,9 +21,7 @@ export default function ConquistaToaster() {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
-    function aoReceber(e: Event) {
-      const novas = (e as CustomEvent<Conquista[]>).detail;
-      const itens = novas.map((c) => ({ chave: `${c.codigo}-${Date.now()}`, conquista: c }));
+    function mostrar(itens: Aviso[]) {
       setAvisos((atuais) => [...atuais, ...itens]);
       for (const item of itens) {
         timers.current.push(
@@ -30,10 +29,20 @@ export default function ConquistaToaster() {
         );
       }
     }
-    window.addEventListener(EVENTO_CONQUISTA, aoReceber);
+    function aoReceberConquistas(e: Event) {
+      const novas = (e as CustomEvent<Conquista[]>).detail;
+      mostrar(novas.map((c) => ({ chave: `${c.codigo}-${Date.now()}`, tipo: "conquista", conquista: c })));
+    }
+    function aoSubirNivel(e: Event) {
+      const subida = (e as CustomEvent<SubidaDeNivel>).detail;
+      mostrar([{ chave: `nivel-${subida.nivel}-${Date.now()}`, tipo: "nivel", subida }]);
+    }
+    window.addEventListener(EVENTO_CONQUISTA, aoReceberConquistas);
+    window.addEventListener(EVENTO_SUBIU_NIVEL, aoSubirNivel);
     const pendentes = timers.current;
     return () => {
-      window.removeEventListener(EVENTO_CONQUISTA, aoReceber);
+      window.removeEventListener(EVENTO_CONQUISTA, aoReceberConquistas);
+      window.removeEventListener(EVENTO_SUBIU_NIVEL, aoSubirNivel);
       pendentes.forEach(clearTimeout);
     };
   }, []);
@@ -48,20 +57,40 @@ export default function ConquistaToaster() {
       role="status"
       aria-live="polite"
     >
-      {avisos.map(({ chave, conquista }) => (
-        <Link
-          key={chave}
-          href="/dashboard#conquistas"
-          className="flex min-w-0 items-center gap-3 rounded-2xl bg-moldura px-4 py-3 text-white shadow-[0_6px_0_0_#000] ring-2 ring-led-amarelo animate-[aparecer_0.3s_ease-out]"
-        >
-          <span className="shrink-0 text-3xl" aria-hidden>{conquista.emoji}</span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-xs text-led-amarelo">Conquista desbloqueada</span>
-            <span className="block font-display font-semibold">{conquista.titulo}</span>
-            <span className="block text-xs text-white/60">{conquista.descricao}</span>
-          </span>
-        </Link>
-      ))}
+      {avisos.map((aviso) =>
+        aviso.tipo === "conquista" ? (
+          <Link
+            key={aviso.chave}
+            href="/dashboard#conquistas"
+            className="flex min-w-0 items-center gap-3 rounded-2xl bg-moldura px-4 py-3 text-white shadow-[0_6px_0_0_#000] ring-2 ring-led-amarelo animate-[aparecer_0.3s_ease-out]"
+          >
+            <span className="shrink-0 text-3xl" aria-hidden>{aviso.conquista.emoji}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs text-led-amarelo">Conquista desbloqueada</span>
+              <span className="block font-display font-semibold">{aviso.conquista.titulo}</span>
+              <span className="block text-xs text-white/60">{aviso.conquista.descricao}</span>
+            </span>
+          </Link>
+        ) : (
+          <Link
+            key={aviso.chave}
+            href="/dashboard"
+            className="flex min-w-0 items-center gap-3 rounded-2xl bg-moldura px-4 py-3 text-white shadow-[0_6px_0_0_#000] ring-2 ring-lente animate-[aparecer_0.3s_ease-out]"
+          >
+            <span
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-lente font-display text-lg font-bold"
+              aria-hidden
+            >
+              {aviso.subida.nivel}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs text-[#8fd0ff]">Subiu para o nível {aviso.subida.nivel}</span>
+              <span className="block font-display font-semibold">{aviso.subida.titulo}</span>
+              <span className="block text-xs text-white/60">Novo título desbloqueado</span>
+            </span>
+          </Link>
+        )
+      )}
     </div>
   );
 }

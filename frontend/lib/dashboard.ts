@@ -4,6 +4,7 @@
 
 import { authFetch } from "@/lib/auth";
 import { NaoAutenticadoError } from "@/lib/colecao";
+import { anunciarSubida, avisarQueNivelMudou, type Nivel, type SubidaDeNivel } from "@/lib/nivel";
 
 export interface Conquista {
   codigo: string;
@@ -17,6 +18,7 @@ export interface Conquista {
 }
 
 export interface Dashboard {
+  nivel: Nivel;
   resumo: {
     capturados: number;
     favoritos: number;
@@ -37,6 +39,7 @@ export interface Dashboard {
   }[];
   conquistas: Conquista[];
   novas_conquistas: string[];
+  subiu_para: SubidaDeNivel | null;
 }
 
 export async function getDashboard(): Promise<Dashboard> {
@@ -57,13 +60,16 @@ export function anunciarConquistas(novas: Conquista[]) {
   window.dispatchEvent(new CustomEvent<Conquista[]>(EVENTO_CONQUISTA, { detail: novas }));
 }
 
-/** Verifica conquistas no backend e anuncia as novas. Nunca lança erro (é só um extra). */
+/** Verifica conquistas (e o nível) no backend e anuncia as novidades. Nunca lança erro (é só um extra). */
 export async function checarConquistas(): Promise<void> {
   try {
     const response = await authFetch("/me/conquistas/verificar", { method: "POST" });
     if (!response.ok) return;
-    const data: { novas: Conquista[] } = await response.json();
+    const data: { novas: Conquista[]; subiu_para: SubidaDeNivel | null } = await response.json();
     anunciarConquistas(data.novas);
+    if (data.subiu_para) anunciarSubida(data.subiu_para);
+    // Toda ação pode mexer no XP (captura, conquista, Liga): o selo do topo se atualiza
+    avisarQueNivelMudou();
   } catch {
     // silencioso: falhar aqui não pode atrapalhar a ação principal
   }

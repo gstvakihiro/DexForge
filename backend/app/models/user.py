@@ -7,7 +7,7 @@ Cada linha aqui vira uma coluna na tabela `users` do PostgreSQL.
 import uuid
 from datetime import datetime
 
-from sqlalchemy import String, DateTime, func
+from sqlalchemy import DateTime, Integer, String, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -34,6 +34,11 @@ class User(Base):
     # ID único que o Google usa pra identificar essa conta (evita duplicar usuário)
     provider_id: Mapped[str] = mapped_column(
         String(255), unique=True, index=True, nullable=False)
+
+    # Níveis: o maior já alcançado (os títulos até ele ficam desbloqueados pra sempre)
+    # e o título que a pessoa escolheu exibir (pelo nível dele; vazio = o do nível atual)
+    nivel_maximo: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
+    titulo_escolhido: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now())

@@ -21,6 +21,7 @@ from app.db.database import get_db
 from app.models.liga import PARTIDAS_DA_LIGA, LigaResultado
 from app.models.user import User
 from app.routers.auth import get_current_user
+from app.services.nivel import xp_da_liga
 from app.schemas.liga import LigaResultadoIn, LigaResultadoOut, RecordeLiga, RegistroLigaOut
 
 router = APIRouter(prefix="/me/liga", tags=["liga"])
@@ -74,6 +75,7 @@ def registrar_resultado(
         if dados.dia not in (hoje, hoje - timedelta(days=1)):
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Essa Liga do Dia já passou")
 
+    xp_antes = xp_da_liga(db, current_user)
     novo_id = db.scalar(
         insert(LigaResultado)
         .values(user_id=current_user.id, **dados.model_dump())
@@ -98,4 +100,5 @@ def registrar_resultado(
         registrado=novo_id is not None,
         resultado=LigaResultadoOut.model_validate(resultado),
         recorde=_recorde(db, current_user),
+        xp_ganho=xp_da_liga(db, current_user) - xp_antes,
     )

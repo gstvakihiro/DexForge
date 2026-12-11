@@ -39,7 +39,7 @@ export async function registrarResultado(dados: {
   vitorias: number;
   rerolls_usados: number;
   pokemon_ids: number[];
-}): Promise<{ registrado: boolean; resultado: ResultadoLiga; recorde: RecordeLiga }> {
+}): Promise<{ registrado: boolean; resultado: ResultadoLiga; recorde: RecordeLiga; xp_ganho: number }> {
   return ler(
     await authFetch("/me/liga/resultados", {
       method: "POST",

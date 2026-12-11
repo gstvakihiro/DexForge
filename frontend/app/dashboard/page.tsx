@@ -8,6 +8,8 @@ import { NaoAutenticadoError } from "@/lib/colecao";
 import { anunciarConquistas, getDashboard, type Conquista, type Dashboard } from "@/lib/dashboard";
 import TipoBadge from "@/components/ui/tipo-badge";
 import { nomeDoTipo } from "@/lib/pokemon";
+import CartaoNivel from "@/components/cartao-nivel";
+import { anunciarSubida, avisarQueNivelMudou } from "@/lib/nivel";
 
 type Estado =
   | { status: "ok"; user: CurrentUser; dados: Dashboard; agora: number }
@@ -53,6 +55,9 @@ export default function DashboardPage() {
         // nova UMA vez, então mesmo se essa resposta for descartada (ex: o React
         // montando o componente duas vezes em dev), o aviso não pode se perder.
         anunciarConquistas(dados.conquistas.filter((c) => dados.novas_conquistas.includes(c.codigo)));
+        if (dados.subiu_para) anunciarSubida(dados.subiu_para);
+        // O Painel recalcula conquistas (que dão XP): o selo do topo se atualiza
+        avisarQueNivelMudou();
         if (cancelado) return;
         setEstado({ status: "ok", user, dados, agora: Date.now() });
       })
@@ -134,6 +139,8 @@ export default function DashboardPage() {
             </button>
           </nav>
         </header>
+
+        <CartaoNivel key={dados.nivel.xp} inicial={dados.nivel} />
 
         {/* Números principais */}
         <section className="grid grid-cols-2 md:grid-cols-4 gap-4">

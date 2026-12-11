@@ -62,6 +62,8 @@ type Fase =
       adversarios: Adversario[];
       vitorias: number;
       salvamento: Salvamento;
+      /** XP que a liga rendeu (quando foi salva na conta) */
+      xpGanho: number | null;
     };
 
 function sprite(id: number) {
@@ -101,8 +103,8 @@ export default function Jogo({ compartilhado }: { compartilhado: ResultadoCompar
       guardarResultadoDoDia(p.dia, { vitorias, rerolls: rerollsUsados, ids: time.map((x) => x.id) });
     }
     if (!logado) return "sem-login" as const;
-    const marcar = (salvamento: Salvamento) =>
-      setEstado((e) => (e.fase === "fim" ? { ...e, salvamento } : e));
+    const marcar = (salvamento: Salvamento, xpGanho: number | null = null) =>
+      setEstado((e) => (e.fase === "fim" ? { ...e, salvamento, xpGanho } : e));
     registrarResultado({
       modo: p.modo,
       dia: p.dia,
@@ -111,7 +113,7 @@ export default function Jogo({ compartilhado }: { compartilhado: ResultadoCompar
       pokemon_ids: time.map((x) => x.id),
     })
       .then((r) => {
-        marcar(r.registrado ? "salvo" : "ja-tinha");
+        marcar(r.registrado ? "salvo" : "ja-tinha", r.xp_ganho);
         checarConquistas();
       })
       .catch(() => marcar("erro"));
@@ -184,6 +186,7 @@ export default function Jogo({ compartilhado }: { compartilhado: ResultadoCompar
               adversarios: estado.adversarios,
               vitorias,
               salvamento: guardar(partida, estado.time, vitorias, estado.rerollsUsados),
+              xpGanho: null,
             });
           }
           window.scrollTo({ top: 0 });
@@ -930,6 +933,7 @@ function TelaFim({
   adversarios,
   vitorias,
   salvamento,
+  xpGanho,
   partida,
   onLivre,
   onInicio,
@@ -939,6 +943,7 @@ function TelaFim({
   adversarios: Adversario[];
   vitorias: number;
   salvamento: Salvamento;
+  xpGanho: number | null;
   partida: Partida;
   onLivre: () => void;
   onInicio: () => void;
@@ -948,7 +953,12 @@ function TelaFim({
 
   const avisoSalvamento: Record<Salvamento, React.ReactNode> = {
     salvando: "Salvando na sua conta…",
-    salvo: "Resultado salvo na sua conta.",
+    salvo:
+      xpGanho && xpGanho > 0
+        ? `Resultado salvo na sua conta. +${xpGanho} XP${partida.modo === "dia" ? " (a Liga do Dia vale o dobro)" : ""}.`
+        : partida.modo === "livre" && vitorias > 0
+          ? "Resultado salvo na sua conta. Só as 5 primeiras ligas livres do dia rendem XP."
+          : "Resultado salvo na sua conta.",
     "ja-tinha": "Na Liga do Dia vale a primeira tentativa, e a de hoje já estava salva na sua conta.",
     erro: "Não deu pra salvar na sua conta agora.",
     "sem-login": (

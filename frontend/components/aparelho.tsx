@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { getGoogleLoginUrl } from "@/lib/auth";
 import { useLogado } from "@/lib/use-logado";
+import { useEffect, useState } from "react";
+import { EVENTO_NIVEL_MUDOU, getNivel } from "@/lib/nivel";
 import InterruptorTema from "@/components/botao-tema";
 
 const NAVEGACAO = [
@@ -25,6 +27,7 @@ interface Props {
 export default function Aparelho({ children }: Props) {
   const pathname = usePathname();
   const logado = useLogado();
+  const nivel = useNivelDoTopo(logado);
 
   function ativo(href: string) {
     return pathname === href || pathname.startsWith(`${href}/`);
@@ -76,6 +79,17 @@ export default function Aparelho({ children }: Props) {
                     : "text-white ring-white/60 hover:bg-white hover:text-casco"
                 }`}
               >
+                {nivel !== null && (
+                  <span
+                    className={`mr-1.5 inline-flex min-w-6 items-center justify-center rounded-full px-1.5 text-xs leading-5 ${
+                      ativo("/dashboard") ? "bg-casco text-white" : "bg-white/20"
+                    }`}
+                    title={`Nível ${nivel}`}
+                  >
+                    <span className="sr-only">Nível </span>
+                    {nivel}
+                  </span>
+                )}
                 {/* No celular só "Painel", pra caber com a fonte do sistema aumentada */}
                 <span className="sm:hidden">Painel</span>
                 <span className="hidden sm:inline">Meu painel</span>
@@ -132,4 +146,28 @@ export default function Aparelho({ children }: Props) {
       </div>
     </div>
   );
+}
+
+/** Nível do treinador pro selo do topo. Atualiza quando alguma ação muda o XP. */
+function useNivelDoTopo(logado: boolean): number | null {
+  const [nivel, setNivel] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!logado) return;
+    let cancelado = false;
+    const buscar = () =>
+      getNivel()
+        .then((n) => {
+          if (!cancelado) setNivel(n.nivel);
+        })
+        .catch(() => {});
+    buscar();
+    window.addEventListener(EVENTO_NIVEL_MUDOU, buscar);
+    return () => {
+      cancelado = true;
+      window.removeEventListener(EVENTO_NIVEL_MUDOU, buscar);
+    };
+  }, [logado]);
+
+  return logado ? nivel : null;
 }

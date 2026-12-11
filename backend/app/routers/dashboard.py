@@ -2,11 +2,13 @@
 Dashboard pessoal e conquistas. Exigem login.
 
 - GET  /me/dashboard             → todos os números do painel + conquistas
-- POST /me/conquistas/verificar  → avalia e devolve só as recém-desbloqueadas
-                                   (o frontend chama depois de favoritar/capturar/salvar time)
+- POST /me/conquistas/verificar  → avalia e devolve só as recém-desbloqueadas e, se for o
+                                   caso, o nível novo (o frontend chama depois de cada ação)
+- GET  /me/nivel                 → nível, XP e títulos
+- PUT  /me/nivel/titulo          → escolhe qual título desbloqueado exibir
 """
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
@@ -17,12 +19,17 @@ from app.schemas.dashboard import (
     ConquistaOut,
     ContagemTipo,
     DashboardOut,
+    EscolherTituloIn,
+    FontesXP,
+    NivelOut,
+    SubidaDeNivel,
+    TituloOut,
     ProgressoGeracao,
     ResumoDashboard,
     VerificarConquistasOut,
 )
 from app.services import conquistas as svc_conquistas
-from app.services import estatisticas, pokeapi
+from app.services import estatisticas, nivel as svc_nivel, pokeapi
 from app.services.conquistas import ConquistaStatus
 
 router = APIRouter(prefix="/me", tags=["dashboard"])
@@ -44,17 +51,44 @@ def _conquista_out(s: ConquistaStatus) -> ConquistaOut:
     )
 
 
+def _nivel_out(n: svc_nivel.Nivel) -> NivelOut:
+    return NivelOut(
+        nivel=n.nivel,
+        titulo=n.titulo,
+        xp=n.xp,
+        xp_do_nivel=n.xp_do_nivel,
+        xp_do_proximo=n.xp_do_proximo,
+        fontes=FontesXP(**n.fontes),
+        nivel_maximo=n.nivel_maximo,
+        titulo_escolhido=n.titulo_escolhido,
+        titulos=[
+            TituloOut(nivel=i, titulo=svc_nivel.titulo(i), desbloqueado=i <= n.nivel_maximo)
+            for i in range(1, svc_nivel.NIVEL_MAXIMO + 1)
+        ],
+    )
+
+
+def _avaliar_tudo(db: Session, user: User):
+    """Conquistas primeiro (elas dão XP), depois o nível."""
+    est = estatisticas.calcular(db, user)
+    status_conquistas, novas = svc_conquistas.avaliar(db, user, est)
+    n = svc_nivel.calcular(db, user, est)
+    subiu = svc_nivel.registrar_subida(db, user, n)
+    n.nivel_maximo = user.nivel_maximo
+    return est, status_conquistas, novas, n, subiu
+
+
 @router.get("/dashboard", response_model=DashboardOut)
 def obter_dashboard(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    est = estatisticas.calcular(db, current_user)
-    status, novas = svc_conquistas.avaliar(db, current_user, est)
+    est, status, novas, n, subiu = _avaliar_tudo(db, current_user)
 
     recentes = sorted(est.marcacoes, key=lambda m: m.updated_at, reverse=True)[:QTD_RECENTES]
 
     return DashboardOut(
+        nivel=_nivel_out(n),
         resumo=ResumoDashboard(
             capturados=est.capturados,
             favoritos=est.favoritos,
@@ -89,6 +123,7 @@ def obter_dashboard(
         ],
         conquistas=[_conquista_out(s) for s in status],
         novas_conquistas=novas,
+        subiu_para=SubidaDeNivel(nivel=subiu[-1], titulo=svc_nivel.titulo(subiu[-1])) if subiu else None,
     )
 
 
@@ -97,7 +132,31 @@ def verificar_conquistas(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    status, novas = svc_conquistas.avaliar(db, current_user)
+    _, status, novas, n, subiu = _avaliar_tudo(db, current_user)
     return VerificarConquistasOut(
-        novas=[_conquista_out(s) for s in status if s.conquista.codigo in novas]
+        novas=[_conquista_out(s) for s in status if s.conquista.codigo in novas],
+        # Subiu vários de uma vez? Anuncia só o mais alto
+        subiu_para=SubidaDeNivel(nivel=subiu[-1], titulo=svc_nivel.titulo(subiu[-1])) if subiu else None,
     )
+
+
+@router.get("/nivel", response_model=NivelOut)
+def obter_nivel(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    est = estatisticas.calcular(db, current_user)
+    return _nivel_out(svc_nivel.calcular(db, current_user, est))
+
+
+@router.put("/nivel/titulo", response_model=NivelOut)
+def escolher_titulo(
+    dados: EscolherTituloIn,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    est = estatisticas.calcular(db, current_user)
+    n = svc_nivel.calcular(db, current_user, est)
+    if dados.nivel is not None and not 1 <= dados.nivel <= n.nivel_maximo:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Esse título ainda não foi desbloqueado")
+    current_user.titulo_escolhido = dados.nivel
+    db.commit()
+    db.refresh(current_user)
+    return _nivel_out(svc_nivel.calcular(db, current_user, est))

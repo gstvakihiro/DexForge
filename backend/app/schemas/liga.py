@@ -59,3 +59,5 @@ class RegistroLigaOut(BaseModel):
     """False quando a Liga do Dia já tinha um resultado (vale a primeira tentativa)"""
     resultado: LigaResultadoOut
     recorde: RecordeLiga
+    xp_ganho: int
+    """XP que esta liga rendeu (0 se não contou: Liga do Dia repetida ou passou do limite de ligas livres)"""

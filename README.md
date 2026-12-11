@@ -68,6 +68,11 @@ tentativa; o resultado se compartilha com uma trilha de quadradinhos (🟩🟩�
 cuja prévia mostra o time e até onde a pessoa chegou. Com login, o recorde fica na conta e
 a Liga libera 5 conquistas.
 
+Quem tem conta ganha **XP e níveis** (de 1 a 30): 10 XP por captura, 500 por geração completa,
+100 por conquista e XP na Liga (a do Dia vale o dobro; ligas livres rendem só as 5 primeiras do
+dia). Cada nível desbloqueia um título, e a pessoa escolhe qual exibir no Painel. O XP acompanha
+a Pokédex de verdade (desmarcar uma captura tira o XP dela), mas os títulos ganhos ficam.
+
 Também tem **modo escuro** (segue o tema do sistema, com um interruptor no topo do aparelho),
 login com Google, prévia com imagem ao compartilhar links (inclusive uma por Pokémon)
 e navegação por teclado com foco visível.
@@ -118,6 +123,9 @@ Algumas decisões que valem destacar:
   espécies numa tabela de 99 KB (`frontend/scripts/gerar_dados_liga.py`). Todo sorteio usa um
   gerador com semente, então a mesma semente repete a partida, e a dificuldade foi calibrada
   simulando milhares de ligas: escolhendo bem, cerca de 1 em cada 6 chega ao título.
+- **XP calculado, não acumulado.** O XP sai das tabelas que já existem (capturas, conquistas,
+  resultados da Liga), então nunca fica fora de sincronia. Só o maior nível alcançado é guardado,
+  com um `UPDATE` condicional que impede anunciar a mesma subida duas vezes.
 - **Migrações automáticas no deploy.** O `start.sh` roda `alembic upgrade head` antes de subir a API.
 
 ## Como rodar localmente
