@@ -9,8 +9,8 @@ export default function Home() {
         Dex<span className="text-red-500">Forge</span>
       </h1>
       <p className="text-neutral-400 text-center max-w-md">
-        Uma Pokédex completa — busca, coleção pessoal, comparador e muito
-        mais. Projeto em construção. 🚧
+        Uma Pokédex completa — busca, coleção pessoal, comparador, team
+        builder e conquistas.
       </p>
 
       <div className="flex flex-col items-center gap-3">

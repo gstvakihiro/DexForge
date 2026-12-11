@@ -2,9 +2,9 @@
 
 ![CI](https://github.com/gstvakihiro/DexForge/actions/workflows/ci.yml/badge.svg)
 
-> 🚧 **Projeto em construção.** Acompanhe o progresso pelas fases abaixo.
+> 🌐 **Acesse:** [dexforge-zeta.vercel.app](https://dexforge-zeta.vercel.app)
 
-Uma Pokédex completa, construída como projeto de portfólio full stack — busca, coleção pessoal, comparador, team builder e muito mais.
+Uma Pokédex completa, construída como projeto de portfólio full stack — busca, coleção pessoal, comparador, team builder, dashboard e conquistas.
 
 ## Stack
 
@@ -12,7 +12,18 @@ Uma Pokédex completa, construída como projeto de portfólio full stack — bus
 
 **Backend:** FastAPI · SQLAlchemy · PostgreSQL · Redis · JWT + OAuth Google
 
-**Infra:** Docker · GitHub Actions · Vercel · Railway · Neon · Upstash
+**Infra:** Docker · GitHub Actions · Vercel · Railway · Neon
+
+## Funcionalidades
+
+- 🔎 **Busca** por nome, tipo e geração, com paginação e Pokémon aleatório
+- 📄 **Página de detalhe** com tema por tipo, stats, cadeia de evolução e grito
+- ❤️ **Coleção pessoal**: favoritos, capturados e progresso da Pokédex Nacional
+- ⚖️ **Comparador** de stats e vantagem de tipo, com link compartilhável
+- 🧩 **Team Builder** com análise de fraquezas em comum e cobertura ofensiva
+- 📊 **Dashboard** com progresso por geração e por tipo
+- 🏆 **13 conquistas** com aviso ao desbloquear
+- 🔐 Login com Google (OAuth) e JWT com renovação automática
 
 ## Status do desenvolvimento
 
@@ -20,7 +31,7 @@ Uma Pokédex completa, construída como projeto de portfólio full stack — bus
 - [x] Fase 2 — Busca e Detalhes
 - [x] Fase 3 — Favoritos e Coleção
 - [x] Fase 4 — Comparador e Team Builder
-- [ ] Fase 5 — Dashboard, Conquistas e Deploy
+- [x] Fase 5 — Dashboard, Conquistas e Deploy
 
 ## Como rodar localmente
 
