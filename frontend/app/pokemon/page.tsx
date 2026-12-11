@@ -110,9 +110,14 @@ export default function PokedexPage() {
     <main className="min-h-screen bg-neutral-950 text-white px-4 py-10">
       <div className="max-w-5xl mx-auto">
         <header className="mb-8">
-          <Link href="/" className="text-sm text-neutral-500 hover:text-neutral-300">
-            ← Voltar
-          </Link>
+          <div className="flex items-center justify-between">
+            <Link href="/" className="text-sm text-neutral-500 hover:text-neutral-300">
+              ← Voltar
+            </Link>
+            <Link href="/colecao" className="text-sm text-neutral-400 hover:text-white">
+              Minha coleção →
+            </Link>
+          </div>
           <div className="flex items-end justify-between gap-4 mt-2">
             <h1 className="text-3xl font-bold">
               Pokédex<span className="text-red-500">.</span>

@@ -18,7 +18,7 @@ Uma Pokédex completa, construída como projeto de portfólio full stack — bus
 
 - [x] Fase 1 — Base e Autenticação
 - [x] Fase 2 — Busca e Detalhes
-- [ ] Fase 3 — Favoritos e Coleção
+- [x] Fase 3 — Favoritos e Coleção
 - [ ] Fase 4 — Comparador e Team Builder
 - [ ] Fase 5 — Dashboard, Conquistas e Deploy
 
@@ -35,6 +35,9 @@ cp backend/.env.example backend/.env
 
 # Subir com Docker
 docker compose up
+
+# Em outro terminal: criar/atualizar as tabelas do banco
+docker compose exec backend alembic upgrade head
 ```
 
 ## Licença

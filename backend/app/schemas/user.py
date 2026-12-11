@@ -30,3 +30,17 @@ class TokenResponse(BaseModel):
     refresh_token: str
     token_type: str = "bearer"
     user: UserOut
+
+
+class RefreshRequest(BaseModel):
+    """Corpo do POST /auth/refresh."""
+
+    refresh_token: str
+
+
+class RefreshResponse(BaseModel):
+    """Par novo de tokens devolvido pelo refresh."""
+
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"

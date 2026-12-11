@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { getPokemonDetail, TYPE_COLORS, type PokemonDetail } from "@/lib/pokemon";
+import ColecaoButtons from "@/components/colecao-buttons";
 
 // Nomes amigáveis pros stats que a PokéAPI devolve em inglês
 const STAT_LABELS: Record<string, string> = {
@@ -163,6 +164,10 @@ export default function PokemonDetailPage() {
                 <dd className="text-lg font-semibold">{(pokemon.peso / 10).toFixed(1)} kg</dd>
               </div>
             </dl>
+
+            <div className="mb-4">
+              <ColecaoButtons pokemonId={pokemon.id} />
+            </div>
 
             {pokemon.cry_url && (
               <button

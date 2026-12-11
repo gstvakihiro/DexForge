@@ -19,6 +19,11 @@ export function getAccessToken(): string | null {
   return localStorage.getItem(ACCESS_TOKEN_KEY);
 }
 
+export function getRefreshToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(REFRESH_TOKEN_KEY);
+}
+
 export function clearTokens() {
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
@@ -43,19 +48,61 @@ export interface CurrentUser {
  * Devolve null se não estiver logado ou se o token for inválido.
  */
 export async function fetchCurrentUser(): Promise<CurrentUser | null> {
-  const token = getAccessToken();
-  if (!token) return null;
+  if (!getAccessToken()) return null;
 
-  const response = await fetch(`${API_URL}/auth/me`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-
-  if (!response.ok) {
-    clearTokens();
-    return null;
-  }
+  const response = await authFetch("/auth/me");
+  if (!response.ok) return null;
 
   return response.json();
+}
+
+// Se várias requisições receberem 401 ao mesmo tempo, todas esperam
+// o MESMO refresh, em vez de cada uma disparar o seu.
+let refreshEmAndamento: Promise<boolean> | null = null;
+
+async function renovarTokens(): Promise<boolean> {
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) return false;
+
+  const response = await fetch(`${API_URL}/auth/refresh`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token: refreshToken }),
+  });
+  if (!response.ok) return false;
+
+  const data = await response.json();
+  saveTokens(data.access_token, data.refresh_token);
+  return true;
+}
+
+/**
+ * fetch() autenticado: adiciona o header Authorization e, se o access_token
+ * tiver expirado (401), renova com o refresh_token e tenta mais uma vez.
+ * Se nem o refresh funcionar, limpa os tokens (sessão encerrada).
+ */
+export async function authFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const comToken = (): RequestInit => ({
+    ...init,
+    headers: { ...init.headers, Authorization: `Bearer ${getAccessToken() ?? ""}` },
+  });
+
+  let response = await fetch(`${API_URL}${path}`, comToken());
+  if (response.status !== 401) return response;
+
+  refreshEmAndamento ??= renovarTokens().finally(() => {
+    refreshEmAndamento = null;
+  });
+  const renovou = await refreshEmAndamento;
+
+  if (!renovou) {
+    clearTokens();
+    return response;
+  }
+
+  response = await fetch(`${API_URL}${path}`, comToken());
+  if (response.status === 401) clearTokens();
+  return response;
 }
 
 /**

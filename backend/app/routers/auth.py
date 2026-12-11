@@ -22,7 +22,7 @@ from app.core.config import settings
 from app.core.security import create_access_token, create_refresh_token, decode_token
 from app.db.database import get_db
 from app.models.user import User
-from app.schemas.user import UserOut
+from app.schemas.user import RefreshRequest, RefreshResponse, UserOut
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -143,3 +143,27 @@ def get_current_user(
 def read_current_user(current_user: User = Depends(get_current_user)):
     """Endpoint de teste: devolve os dados do usuário logado, a partir do token."""
     return current_user
+
+
+@router.post("/refresh", response_model=RefreshResponse)
+def refresh_tokens(dados: RefreshRequest, db: Session = Depends(get_db)):
+    """
+    Troca um refresh_token válido por um par novo de tokens.
+    O frontend chama isso automaticamente quando o access_token expira (15 min),
+    pra pessoa não ser deslogada no meio do uso.
+    """
+    payload = decode_token(dados.refresh_token)
+    if payload is None or payload.get("type") != "refresh":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token inválido ou expirado",
+        )
+
+    user = db.query(User).filter(User.id == payload["sub"]).first()
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuário não encontrado")
+
+    return RefreshResponse(
+        access_token=create_access_token(str(user.id)),
+        refresh_token=create_refresh_token(str(user.id)),
+    )

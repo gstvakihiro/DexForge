@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { fetchCurrentUser, clearTokens, type CurrentUser } from "@/lib/auth";
 
@@ -48,10 +49,20 @@ export default function DashboardPage() {
         <p className="text-neutral-400">{user?.email}</p>
       </div>
 
-      <p className="text-sm text-neutral-500 max-w-md text-center">
-        Isso confirma que o login está funcionando de ponta a ponta: Google →
-        Backend → JWT → Frontend.
-      </p>
+      <div className="flex gap-3">
+        <Link
+          href="/colecao"
+          className="bg-red-500 hover:bg-red-600 text-white font-medium px-5 py-2.5 rounded-lg transition-colors"
+        >
+          Minha coleção
+        </Link>
+        <Link
+          href="/pokemon"
+          className="bg-neutral-900 border border-neutral-800 hover:border-neutral-600 px-5 py-2.5 rounded-lg transition-colors"
+        >
+          Explorar Pokédex
+        </Link>
+      </div>
 
       <button
         onClick={handleLogout}
