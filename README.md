@@ -55,7 +55,8 @@ comparador, team builder, painel e conquistas — projeto de portfólio full sta
   </tr>
 </table>
 
-Também tem login com Google, prévia com imagem ao compartilhar links (inclusive uma por Pokémon)
+Também tem **modo escuro** (segue o tema do sistema, com um interruptor no topo do aparelho),
+login com Google, prévia com imagem ao compartilhar links (inclusive uma por Pokémon)
 e navegação por teclado com foco visível.
 
 ## Stack

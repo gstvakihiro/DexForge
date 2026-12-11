@@ -10,11 +10,11 @@ interface Props {
 }
 
 function corDaCelula(m: number): string {
-  if (m === 0) return "bg-tinta text-white";
+  if (m === 0) return "bg-contraste text-contraste-texto";
   if (m >= 4) return "bg-casco text-white font-bold";
-  if (m >= 2) return "bg-casco/15 text-casco-escuro font-semibold";
+  if (m >= 2) return "bg-casco/15 text-casco-escuro font-semibold dark:bg-casco/30 dark:text-red-200";
   if (m <= 0.25) return "bg-emerald-700 text-white font-bold";
-  if (m < 1) return "bg-emerald-600/15 text-emerald-900 font-semibold";
+  if (m < 1) return "bg-emerald-600/15 text-emerald-900 font-semibold dark:bg-emerald-500/20 dark:text-emerald-200";
   return "text-tinta/30";
 }
 
@@ -55,10 +55,10 @@ export default function TeamAnalysis({ membros }: Props) {
     <div className="flex flex-col gap-6">
       {/* Resumo */}
       <div className="grid sm:grid-cols-2 gap-4">
-        <div className="bg-white border-2 border-tinta/10 rounded-xl p-4">
+        <div className="bg-painel border-2 border-tinta/10 rounded-xl p-4">
           <h3 className="font-display text-base font-semibold mb-2">Fraquezas em comum</h3>
           {alertas.length === 0 ? (
-            <p className="text-sm text-emerald-700">Nenhuma fraqueza grave em comum.</p>
+            <p className="text-sm text-emerald-700 dark:text-emerald-400">Nenhuma fraqueza grave em comum.</p>
           ) : (
             <ul className="flex flex-col gap-1.5 text-sm">
               {alertas.map((a) => (
@@ -73,12 +73,12 @@ export default function TeamAnalysis({ membros }: Props) {
             </ul>
           )}
         </div>
-        <div className="bg-white border-2 border-tinta/10 rounded-xl p-4">
+        <div className="bg-painel border-2 border-tinta/10 rounded-xl p-4">
           <h3 className="font-display text-base font-semibold mb-2">
             Cobertura ofensiva (STAB): {POKEMON_TYPES.length - naoCobertos.length}/{POKEMON_TYPES.length}
           </h3>
           {naoCobertos.length === 0 ? (
-            <p className="text-sm text-emerald-700">O time acerta todos os tipos com super efetivo!</p>
+            <p className="text-sm text-emerald-700 dark:text-emerald-400">O time acerta todos os tipos com super efetivo!</p>
           ) : (
             <>
               <p className="text-xs text-tinta-suave mb-2">Ninguém acerta super efetivo em:</p>
@@ -93,7 +93,7 @@ export default function TeamAnalysis({ membros }: Props) {
       </div>
 
       {/* Tabela defensiva */}
-      <div className="bg-white border-2 border-tinta/10 rounded-xl p-4 overflow-x-auto">
+      <div className="bg-painel border-2 border-tinta/10 rounded-xl p-4 overflow-x-auto">
         <h3 className="font-display text-base font-semibold mb-3">Dano recebido por tipo de ataque</h3>
         <table className="w-full text-xs border-separate border-spacing-y-0.5">
           <thead>
@@ -124,10 +124,10 @@ export default function TeamAnalysis({ membros }: Props) {
                       </div>
                     </td>
                   ))}
-                  <td className={`text-center font-display ${d.fracos >= metade ? "text-casco font-bold" : "text-tinta-suave"}`}>
+                  <td className={`text-center font-display ${d.fracos >= metade ? "text-alerta font-bold" : "text-tinta-suave"}`}>
                     {d.fracos}
                   </td>
-                  <td className={`text-center font-display ${d.resistem > 0 ? "text-emerald-700" : "text-tinta-suave/70"}`}>
+                  <td className={`text-center font-display ${d.resistem > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-tinta-suave/70"}`}>
                     {d.resistem}
                   </td>
                 </tr>

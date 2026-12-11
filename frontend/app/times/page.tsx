@@ -82,10 +82,10 @@ export default function TimesPage() {
           </button>
         </header>
 
-        {erroCriar && <p className="text-casco text-sm mb-4">{erroCriar}</p>}
+        {erroCriar && <p className="text-alerta text-sm mb-4">{erroCriar}</p>}
 
         {estado?.status === "erro" && (
-          <p className="text-casco text-sm text-center py-8">
+          <p className="text-alerta text-sm text-center py-8">
             Não conseguimos carregar seus times agora. Tenta de novo em instantes.
           </p>
         )}
@@ -93,7 +93,7 @@ export default function TimesPage() {
         {!estado && (
           <div className="grid sm:grid-cols-2 gap-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-36 bg-white border-2 border-tinta/10 rounded-2xl animate-pulse" />
+              <div key={i} className="h-36 bg-painel border-2 border-tinta/10 rounded-2xl animate-pulse" />
             ))}
           </div>
         )}
@@ -113,7 +113,7 @@ export default function TimesPage() {
               <Link
                 key={time.id}
                 href={`/times/${time.id}`}
-                className="bg-white border-2 border-tinta/10 hover:border-tinta rounded-2xl p-5 transition-colors"
+                className="bg-painel border-2 border-tinta/10 hover:border-tinta rounded-2xl p-5 transition-colors"
               >
                 <div className="flex items-baseline justify-between mb-4">
                   <h2 className="font-display text-lg font-semibold">{time.nome}</h2>

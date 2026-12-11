@@ -10,11 +10,21 @@
   --color-casco: #c4122f;
   --color-casco-escuro: #8f0d22;
   --color-casco-claro: #e0354c;
+  /* Carcaça do aparelho (pode escurecer no modo noturno sem mudar os botões vermelhos) */
+  --color-carcaca: #c4122f;
+  --color-carcaca-sombra: #8f0d22;
   --color-moldura: #25292c;
   --color-tela: #eef2ea;
   --color-tela-funda: #e2e8de;
+  /* Cards e painéis dentro da tela */
+  --color-painel: #ffffff;
   --color-tinta: #17201c;
   --color-tinta-suave: #56655e;
+  /* "Chip" invertido (ex: botão Capturado): escuro no tema claro, claro no escuro */
+  --color-contraste: #17201c;
+  --color-contraste-texto: #ffffff;
+  /* Vermelho usado em textos (links, erros) */
+  --color-alerta: #c4122f;
   --color-lente: #2e9bea;
   --color-led-vermelho: #ff4d5e;
   --color-led-amarelo: #ffd23f;
@@ -24,8 +34,27 @@
   --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Modo escuro: ativado pela classe "dark" no <html> (ver o script no layout) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+.dark {
+  --color-moldura: #0b0f11;
+  --color-tela: #11191c;
+  --color-tela-funda: #24323a;
+  --color-painel: #1b262b;
+  --color-tinta: #e6ece8;
+  --color-tinta-suave: #9db0a8;
+  --color-contraste: #e6ece8;
+  --color-contraste-texto: #11191c;
+  --color-alerta: #ff6b7d;
+  /* À noite, a carcaça escurece pra não ofuscar */
+  --color-carcaca: #8f0d22;
+  --color-carcaca-sombra: #5c0715;
+  color-scheme: dark;
+}
+
 html {
-  background: var(--color-casco);
+  background: var(--color-carcaca);
 }
 
 body {
@@ -47,14 +76,14 @@ body {
     radial-gradient(circle at 45% 42%, #7cc8ff 0%, var(--color-lente) 45%, #155f9c 100%);
   box-shadow:
     0 0 0 4px #fff,
-    0 0 0 7px var(--color-casco-escuro),
+    0 0 0 7px var(--color-carcaca-sombra),
     inset 0 -6px 12px rgb(0 0 0 / 0.25);
 }
 
 .led {
   box-shadow:
     inset 0 -2px 3px rgb(0 0 0 / 0.3),
-    0 0 0 2px var(--color-casco-escuro);
+    0 0 0 2px var(--color-carcaca-sombra);
 }
 
 /* Linhas finas de "tela" sobre o painel do artwork */

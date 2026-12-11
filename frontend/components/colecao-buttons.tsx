@@ -44,7 +44,7 @@ export default function ColecaoButtons({ pokemonId }: Props) {
   if (!logado || sessaoExpirada) {
     return (
       <p className="rounded-2xl bg-tela-funda px-4 py-3 text-sm text-tinta-suave">
-        <a href={getGoogleLoginUrl()} className="font-semibold text-casco underline-offset-2 hover:underline">
+        <a href={getGoogleLoginUrl()} className="font-semibold text-alerta underline-offset-2 hover:underline">
           Entre com Google
         </a>{" "}
         pra favoritar e marcar como capturado.
@@ -84,7 +84,7 @@ export default function ColecaoButtons({ pokemonId }: Props) {
           className={`${base} ${
             atual?.favorito
               ? "bg-casco text-white shadow-[0_4px_0_0_var(--color-casco-escuro)]"
-              : "border-2 border-tinta/15 bg-white text-tinta hover:border-tinta"
+              : "border-2 border-tinta/15 bg-painel text-tinta hover:border-tinta"
           }`}
         >
           <span aria-hidden>{atual?.favorito ? "♥" : "♡"}</span>
@@ -96,15 +96,15 @@ export default function ColecaoButtons({ pokemonId }: Props) {
           aria-pressed={atual?.capturado ?? false}
           className={`${base} ${
             atual?.capturado
-              ? "bg-tinta text-white shadow-[0_4px_0_0_#000]"
-              : "border-2 border-tinta/15 bg-white text-tinta hover:border-tinta"
+              ? "bg-contraste text-contraste-texto shadow-[0_4px_0_0_#000]"
+              : "border-2 border-tinta/15 bg-painel text-tinta hover:border-tinta"
           }`}
         >
           <span aria-hidden>{atual?.capturado ? "●" : "○"}</span>
           {atual?.capturado ? "Capturado" : "Marcar como capturado"}
         </button>
       </div>
-      {erro && <span className="text-sm text-casco">Não foi possível salvar. Tente de novo.</span>}
+      {erro && <span className="text-sm text-alerta">Não foi possível salvar. Tente de novo.</span>}
     </div>
   );
 }

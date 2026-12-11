@@ -70,7 +70,7 @@ function Lado({
 }) {
   const { pokemon, carregando, erro } = info;
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-tinta/10 bg-white p-3 sm:p-5">
+    <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-tinta/10 bg-painel p-3 sm:p-5">
       <div className="h-40 flex items-center justify-center">
         {carregando && <div className="w-32 h-32 rounded-full bg-tela-funda animate-pulse" />}
         {pokemon && (
@@ -110,7 +110,7 @@ function Lado({
           disabled={sorteando}
           aria-label={`Sortear o ${rotulo} Pokémon`}
           title="Sortear"
-          className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 border-tinta/15 bg-white px-3 py-2 font-display text-sm font-semibold hover:border-tinta disabled:opacity-50 sm:py-0 sm:text-lg"
+          className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 border-tinta/15 bg-painel px-3 py-2 font-display text-sm font-semibold hover:border-tinta disabled:opacity-50 sm:py-0 sm:text-lg"
         >
           <span aria-hidden className={sorteando ? "inline-block animate-spin" : "inline-block"}>
             🎲
@@ -182,14 +182,14 @@ function Comparador() {
           <button
             onClick={() => sortear(["a", "b"])}
             disabled={sorteando.a || sorteando.b}
-            className="whitespace-nowrap rounded-xl border-2 border-tinta/10 bg-white px-4 py-2 font-display text-sm font-semibold hover:border-tinta disabled:opacity-50"
+            className="whitespace-nowrap rounded-xl border-2 border-tinta/10 bg-painel px-4 py-2 font-display text-sm font-semibold hover:border-tinta disabled:opacity-50"
           >
             🎲 Sortear os dois
           </button>
           {(nomeA || nomeB) && (
             <button
               onClick={() => atualizarUrl(nomeB, nomeA)}
-              className="whitespace-nowrap rounded-xl border-2 border-tinta/10 bg-white px-4 py-2 font-display text-sm font-semibold hover:border-tinta"
+              className="whitespace-nowrap rounded-xl border-2 border-tinta/10 bg-painel px-4 py-2 font-display text-sm font-semibold hover:border-tinta"
             >
               ⇄ Inverter
             </button>
@@ -198,7 +198,7 @@ function Comparador() {
       </header>
 
       {erroSorteio && (
-        <p role="alert" className="mb-4 rounded-xl bg-casco/10 px-4 py-3 text-center text-sm text-casco">
+        <p role="alert" className="mb-4 rounded-xl bg-casco/10 px-4 py-3 text-center text-sm text-alerta">
           O sorteio falhou. Tente de novo em instantes.
         </p>
       )}
@@ -223,7 +223,7 @@ function Comparador() {
       {ambos && (
         <>
           {/* Stats lado a lado */}
-          <section className="mb-6 rounded-2xl border-2 border-tinta/10 bg-white px-3 py-5 sm:p-6">
+          <section className="mb-6 rounded-2xl border-2 border-tinta/10 bg-painel px-3 py-5 sm:p-6">
             <h2 className="font-display text-xl font-semibold mb-5 text-center">Stats base</h2>
             <div className="flex flex-col gap-3">
               {Object.keys(STAT_LABELS).map((stat) => {
@@ -274,7 +274,7 @@ function Comparador() {
           {/* Medidas */}
           <section className="grid grid-cols-2 gap-4">
             {[pa, pb].map((p) => (
-              <div key={p.id} className="bg-white border-2 border-tinta/10 rounded-2xl p-4 flex justify-around text-sm">
+              <div key={p.id} className="bg-painel border-2 border-tinta/10 rounded-2xl p-4 flex justify-around text-sm">
                 <div className="text-center">
                   <div className="text-tinta-suave text-xs">Altura</div>
                   <div className="font-semibold">{(p.altura / 10).toFixed(1)} m</div>
@@ -317,10 +317,10 @@ function Matchup({ atacante, defensor }: { atacante: PokemonDetail; defensor: Po
           ? "não é muito efetivo"
           : "causa dano neutro";
   const cor =
-    mult >= 2 ? "text-emerald-700" : mult === 0 ? "text-tinta-suave" : mult < 1 ? "text-casco" : "text-tinta";
+    mult >= 2 ? "text-emerald-700 dark:text-emerald-400" : mult === 0 ? "text-tinta-suave" : mult < 1 ? "text-alerta" : "text-tinta";
 
   return (
-    <div className="bg-white border-2 border-tinta/10 rounded-2xl p-5">
+    <div className="bg-painel border-2 border-tinta/10 rounded-2xl p-5">
       <div className="text-xs text-tinta-suave mb-1">Atacando com o próprio tipo (STAB)</div>
       <p className="text-sm">
         <span className="capitalize font-semibold">{atacante.nome}</span> → {" "}

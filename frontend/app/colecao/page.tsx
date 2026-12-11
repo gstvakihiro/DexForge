@@ -119,8 +119,8 @@ export default function ColecaoPage() {
               onClick={() => setFiltro(aba.valor)}
               className={`rounded-xl px-4 py-2 text-sm border transition-colors ${
                 filtro === aba.valor
-                  ? "bg-tinta text-white border-tinta font-display font-semibold"
-                  : "bg-white border-tinta/10 hover:border-tinta"
+                  ? "bg-contraste text-contraste-texto border-tinta font-display font-semibold"
+                  : "bg-painel border-tinta/10 hover:border-tinta"
               }`}
             >
               {aba.label}
@@ -129,7 +129,7 @@ export default function ColecaoPage() {
         </div>
 
         {atual?.status === "erro" && (
-          <p className="text-casco text-sm text-center py-8">
+          <p className="text-alerta text-sm text-center py-8">
             Não conseguimos carregar sua coleção agora. Tenta de novo em instantes.
           </p>
         )}
@@ -154,7 +154,7 @@ export default function ColecaoPage() {
                   ? "Nenhum Pokémon capturado ainda."
                   : "Sua coleção está vazia."}
             </p>
-            <Link href="/pokemon" className="text-sm text-casco hover:underline">
+            <Link href="/pokemon" className="text-sm text-alerta hover:underline">
               Explorar a Pokédex
             </Link>
           </div>
@@ -174,7 +174,7 @@ export default function ColecaoPage() {
                     <span className="rounded-full bg-casco px-2 py-0.5 text-white" title="Favorito">♥</span>
                   )}
                   {p.capturado && (
-                    <span className="rounded-full bg-tinta px-2 py-0.5 text-white" title="Capturado">●</span>
+                    <span className="rounded-full bg-contraste px-2 py-0.5 text-contraste-texto" title="Capturado">●</span>
                   )}
                 </span>
               }

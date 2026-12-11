@@ -29,7 +29,7 @@ export default function RandomPokemonButton() {
       <button
         onClick={sortear}
         disabled={sorteando}
-        className="inline-flex items-center gap-2 rounded-xl border-2 border-tinta/15 bg-white px-4 py-2.5 font-display text-sm font-semibold text-tinta transition-colors hover:border-tinta disabled:opacity-60"
+        className="inline-flex items-center gap-2 rounded-xl border-2 border-tinta/15 bg-painel px-4 py-2.5 font-display text-sm font-semibold text-tinta transition-colors hover:border-tinta disabled:opacity-60"
       >
         <span aria-hidden className={sorteando ? "animate-spin" : ""}>
           🎲
@@ -37,7 +37,7 @@ export default function RandomPokemonButton() {
         {sorteando ? "Sorteando…" : "Pokémon aleatório"}
       </button>
       {erro && (
-        <span className="text-xs text-casco">O sorteio falhou. Tente de novo em instantes.</span>
+        <span className="text-xs text-alerta">O sorteio falhou. Tente de novo em instantes.</span>
       )}
     </div>
   );

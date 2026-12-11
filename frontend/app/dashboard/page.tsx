@@ -75,13 +75,13 @@ export default function DashboardPage() {
     return (
       <div>
         <div className="max-w-5xl mx-auto animate-pulse flex flex-col gap-6">
-          <div className="h-16 w-72 bg-white rounded-xl" />
+          <div className="h-16 w-72 bg-painel rounded-xl" />
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-28 bg-white border-2 border-tinta/10 rounded-2xl" />
+              <div key={i} className="h-28 bg-painel border-2 border-tinta/10 rounded-2xl" />
             ))}
           </div>
-          <div className="h-72 bg-white border-2 border-tinta/10 rounded-2xl" />
+          <div className="h-72 bg-painel border-2 border-tinta/10 rounded-2xl" />
         </div>
       </div>
     );
@@ -91,7 +91,7 @@ export default function DashboardPage() {
     return (
       <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
         <p className="text-tinta-suave">Não conseguimos carregar seu painel agora. Tenta de novo em instantes.</p>
-        <Link href="/pokemon" className="text-sm text-casco hover:underline">
+        <Link href="/pokemon" className="text-sm text-alerta hover:underline">
           Abrir a Pokédex
         </Link>
       </div>
@@ -128,7 +128,7 @@ export default function DashboardPage() {
           <nav className="flex flex-wrap items-center gap-4 text-sm text-tinta-suave">
             <button
               onClick={sair}
-              className="rounded-xl border-2 border-tinta/15 bg-white px-4 py-2 font-display font-semibold text-tinta hover:border-casco hover:text-casco"
+              className="rounded-xl border-2 border-tinta/15 bg-painel px-4 py-2 font-display font-semibold text-tinta hover:border-casco hover:text-casco"
             >
               Sair da conta
             </button>
@@ -155,7 +155,7 @@ export default function DashboardPage() {
 
         <div className="grid md:grid-cols-2 gap-6">
           {/* Progresso por geração */}
-          <section className="bg-white border-2 border-tinta/10 rounded-2xl p-6">
+          <section className="bg-painel border-2 border-tinta/10 rounded-2xl p-6">
             <h2 className="font-display text-xl font-semibold mb-1">Progresso por geração</h2>
             <p className="text-xs text-tinta-suave mb-5">Pokémon capturados em cada região</p>
             <ul className="flex flex-col gap-3">
@@ -191,7 +191,7 @@ export default function DashboardPage() {
           </section>
 
           {/* Capturados por tipo */}
-          <section className="bg-white border-2 border-tinta/10 rounded-2xl p-6">
+          <section className="bg-painel border-2 border-tinta/10 rounded-2xl p-6">
             <h2 className="font-display text-xl font-semibold mb-1">Capturados por tipo</h2>
             <p className="text-xs text-tinta-suave mb-5">
               Pokémon com dois tipos contam nos dois
@@ -224,7 +224,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Atividade recente */}
-        <section className="bg-white border-2 border-tinta/10 rounded-2xl p-6">
+        <section className="bg-painel border-2 border-tinta/10 rounded-2xl p-6">
           <h2 className="font-display text-xl font-semibold mb-4">Atividade recente</h2>
           {dados.recentes.length === 0 ? (
             <EstadoVazio texto="Favorite ou capture Pokémon e eles aparecem aqui." />
@@ -241,7 +241,7 @@ export default function DashboardPage() {
                   <span className="text-xs font-medium capitalize text-center">{r.pokemon_nome}</span>
                   <span className="flex gap-1 font-display text-[11px] font-semibold">
                     {r.favorito && <span className="rounded-full bg-casco px-1.5 text-white" title="Favorito">♥</span>}
-                    {r.capturado && <span className="rounded-full bg-tinta px-1.5 text-white" title="Capturado">●</span>}
+                    {r.capturado && <span className="rounded-full bg-contraste px-1.5 text-contraste-texto" title="Capturado">●</span>}
                   </span>
                   <span className="text-[10px] text-tinta-suave">{tempoRelativo(r.quando, agora)}</span>
                 </Link>
@@ -273,7 +273,7 @@ function Tile({ rotulo, valor, detalhe, href }: { rotulo: string; valor: number;
   return (
     <Link
       href={href}
-      className="bg-white border-2 border-tinta/10 hover:border-tinta rounded-2xl p-5 transition-colors"
+      className="bg-painel border-2 border-tinta/10 hover:border-tinta rounded-2xl p-5 transition-colors"
     >
       <div className="text-xs text-tinta-suave mb-1">{rotulo}</div>
       <div className="font-display text-4xl font-bold tabular-nums">{valor}</div>
@@ -290,8 +290,8 @@ function CartaoConquista({ conquista: c }: { conquista: Conquista }) {
     <div
       className={`flex gap-3 rounded-xl border p-4 ${
         c.desbloqueada
-          ? "bg-amber-50 border-amber-400/70"
-          : "bg-white border-tinta/10"
+          ? "bg-amber-50 border-amber-400/70 dark:bg-amber-400/10 dark:border-amber-400/40"
+          : "bg-painel border-tinta/10"
       }`}
     >
       <span className={`text-3xl ${c.desbloqueada ? "" : "grayscale opacity-40"}`} aria-hidden>
@@ -301,7 +301,7 @@ function CartaoConquista({ conquista: c }: { conquista: Conquista }) {
         <div className="flex items-center gap-2">
           <span className={`font-semibold text-sm ${c.desbloqueada ? "" : "text-tinta-suave"}`}>{c.titulo}</span>
           {c.desbloqueada ? (
-            <span className="text-[11px] font-medium text-amber-800">Desbloqueada</span>
+            <span className="text-[11px] font-medium text-amber-800 dark:text-amber-300">Desbloqueada</span>
           ) : (
             <span className="text-[11px] text-tinta-suave">Bloqueada</span>
           )}
@@ -331,7 +331,7 @@ function EstadoVazio({ texto }: { texto: string }) {
   return (
     <div className="text-center py-6">
       <p className="text-sm text-tinta-suave mb-2">{texto}</p>
-      <Link href="/pokemon" className="text-sm text-casco hover:underline">
+      <Link href="/pokemon" className="text-sm text-alerta hover:underline">
         Explorar a Pokédex
       </Link>
     </div>

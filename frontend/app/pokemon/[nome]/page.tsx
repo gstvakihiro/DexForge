@@ -110,7 +110,7 @@ export default function PokemonDetailPage() {
             ? `Não existe nenhum Pokémon chamado "${nome}". Confira a grafia ou busque na Pokédex.`
             : "Confira sua conexão e recarregue a página."}
         </p>
-        <Link href="/pokemon" className="mt-2 font-display font-semibold text-casco hover:underline">
+        <Link href="/pokemon" className="mt-2 font-display font-semibold text-alerta hover:underline">
           Abrir a Pokédex
         </Link>
       </div>
@@ -188,7 +188,7 @@ export default function PokemonDetailPage() {
             <p className="flex items-center gap-2 font-display text-lg font-semibold text-tinta-suave">
               {numeroDex(numero)}
               {forma && (
-                <span className="rounded-full bg-tinta px-2.5 py-0.5 text-sm text-white">Forma {forma}</span>
+                <span className="rounded-full bg-contraste px-2.5 py-0.5 text-sm text-contraste-texto">Forma {forma}</span>
               )}
             </p>
             <h1 className="font-display text-5xl font-bold capitalize leading-none tracking-tight text-tinta sm:text-6xl">
@@ -202,12 +202,12 @@ export default function PokemonDetailPage() {
           </div>
 
           <dl className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl bg-white p-4 ring-1 ring-tinta/10">
+            <div className="rounded-2xl bg-painel p-4 ring-1 ring-tinta/10">
               <dt className="text-sm text-tinta-suave">Altura</dt>
               {/* A PokéAPI usa decímetros e hectogramas: dividimos por 10 */}
               <dd className="font-display text-2xl font-semibold">{(pokemon.altura / 10).toFixed(1)} m</dd>
             </div>
-            <div className="rounded-2xl bg-white p-4 ring-1 ring-tinta/10">
+            <div className="rounded-2xl bg-painel p-4 ring-1 ring-tinta/10">
               <dt className="text-sm text-tinta-suave">Peso</dt>
               <dd className="font-display text-2xl font-semibold">{(pokemon.peso / 10).toFixed(1)} kg</dd>
             </div>
@@ -218,7 +218,7 @@ export default function PokemonDetailPage() {
           <div className="flex flex-wrap gap-2">
             <Link
               href={`/comparar?a=${pokemon.nome}`}
-              className="rounded-xl border-2 border-tinta/15 bg-white px-4 py-2.5 font-display text-sm font-semibold hover:border-tinta"
+              className="rounded-xl border-2 border-tinta/15 bg-painel px-4 py-2.5 font-display text-sm font-semibold hover:border-tinta"
             >
               Comparar com outro
             </Link>
@@ -226,7 +226,7 @@ export default function PokemonDetailPage() {
               <button
                 onClick={() => tocarCry(pokemon.cry_url!)}
                 disabled={tocando}
-                className="rounded-xl border-2 border-tinta/15 bg-white px-4 py-2.5 font-display text-sm font-semibold hover:border-tinta disabled:opacity-60"
+                className="rounded-xl border-2 border-tinta/15 bg-painel px-4 py-2.5 font-display text-sm font-semibold hover:border-tinta disabled:opacity-60"
               >
                 {tocando ? "Tocando o grito…" : "Ouvir o grito"}
               </button>
@@ -236,7 +236,7 @@ export default function PokemonDetailPage() {
       </section>
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        <section className="rounded-3xl bg-white p-6 ring-1 ring-tinta/10">
+        <section className="rounded-3xl bg-painel p-6 ring-1 ring-tinta/10">
           <div className="mb-5 flex items-baseline justify-between">
             <h2 className="font-display text-xl font-semibold">Stats base</h2>
             <span className="text-sm text-tinta-suave">
@@ -287,7 +287,7 @@ function Fraquezas({ tipos }: { tipos: string[] }) {
   const mults = POKEMON_TYPES.map((atk) => ({ atk, m: efetividade(atk, tipos) }));
 
   return (
-    <section className="rounded-3xl bg-white p-6 ring-1 ring-tinta/10">
+    <section className="rounded-3xl bg-painel p-6 ring-1 ring-tinta/10">
       <h2 className="mb-1 font-display text-xl font-semibold">Fraquezas e resistências</h2>
       <p className="mb-5 text-sm text-tinta-suave">Dano recebido de cada tipo de ataque</p>
       <dl className="flex flex-col gap-4">
@@ -332,7 +332,7 @@ function Evolucao({ arvore, atual }: { arvore: NoEvolucao; atual: string }) {
   const ramificada = niveis.some((n) => n.length > 1);
 
   return (
-    <section className="rounded-3xl bg-white p-4 ring-1 ring-tinta/10 sm:p-6">
+    <section className="rounded-3xl bg-painel p-4 ring-1 ring-tinta/10 sm:p-6">
       <h2 className="mb-1 font-display text-xl font-semibold">Evolução</h2>
       <p className="mb-5 text-sm text-tinta-suave">
         {ramificada ? "Evolui de formas diferentes dependendo da condição" : "Como cada estágio evolui"}
@@ -392,7 +392,7 @@ function CartaoEvolucao({ no, atual }: { no: NoEvolucao; atual: boolean }) {
 /** Formas alternativas do Pokémon: Mega, Gigantamax, regionais (Alola, Galar...). */
 function Formas({ formas, atual }: { formas: Forma[]; atual: string }) {
   return (
-    <section className="rounded-3xl bg-white p-4 ring-1 ring-tinta/10 sm:p-6">
+    <section className="rounded-3xl bg-painel p-4 ring-1 ring-tinta/10 sm:p-6">
       <h2 className="mb-1 font-display text-xl font-semibold">Formas</h2>
       <p className="mb-5 text-sm text-tinta-suave">Versões com aparência, tipos ou stats diferentes</p>
       <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">

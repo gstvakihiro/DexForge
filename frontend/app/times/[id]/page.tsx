@@ -75,7 +75,7 @@ export default function EditarTimePage() {
         <div className="max-w-5xl mx-auto animate-pulse">
           <div className="h-4 w-24 bg-tela-funda rounded mb-6" />
           <div className="h-10 w-64 bg-tela-funda rounded mb-8" />
-          <div className="h-40 bg-white border-2 border-tinta/10 rounded-2xl" />
+          <div className="h-40 bg-painel border-2 border-tinta/10 rounded-2xl" />
         </div>
       </div>
     );
@@ -89,7 +89,7 @@ export default function EditarTimePage() {
             ? "Esse time não existe (ou não é seu)."
             : "Não conseguimos carregar o time agora. Tenta de novo em instantes."}
         </p>
-        <Link href="/times" className="text-sm text-casco hover:underline">
+        <Link href="/times" className="text-sm text-alerta hover:underline">
           ‹ Meus times
         </Link>
       </div>
@@ -165,7 +165,7 @@ export default function EditarTimePage() {
               <span className="text-tinta-suave">{salvando ? "Salvando..." : "✓ Salvo"}</span>
               {confirmandoExclusao ? (
                 <>
-                  <button onClick={excluir} className="text-casco hover:underline font-medium">
+                  <button onClick={excluir} className="text-alerta hover:underline font-medium">
                     Confirmar exclusão
                   </button>
                   <button onClick={() => setConfirmandoExclusao(false)} className="text-tinta-suave hover:text-tinta">
@@ -181,10 +181,10 @@ export default function EditarTimePage() {
           </div>
         </header>
 
-        {erroAcao && <p className="text-casco text-sm mb-4">{erroAcao}</p>}
+        {erroAcao && <p className="text-alerta text-sm mb-4">{erroAcao}</p>}
 
         {/* Slots do time */}
-        <section className="bg-white border-2 border-tinta/10 rounded-2xl p-5 mb-6">
+        <section className="bg-painel border-2 border-tinta/10 rounded-2xl p-5 mb-6">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5">
             {Array.from({ length: TAMANHO_MAXIMO_TIME }).map((_, i) => {
               const m = time.membros[i];
@@ -201,7 +201,7 @@ export default function EditarTimePage() {
               return (
                 <div
                   key={m.pokemon_id}
-                  className="group relative aspect-[3/4] rounded-xl border-2 border-tinta/10 bg-white flex flex-col items-center justify-center gap-1 p-2"
+                  className="group relative aspect-[3/4] rounded-xl border-2 border-tinta/10 bg-painel flex flex-col items-center justify-center gap-1 p-2"
                   style={{ boxShadow: `inset 0 -40px 40px -30px ${TYPE_COLORS[m.tipos[0]] ?? "#888"}55` }}
                 >
                   <button

@@ -22,7 +22,7 @@ interface Pagina {
 }
 
 const campo =
-  "rounded-xl border-2 border-tinta/15 bg-white px-4 py-2.5 text-[15px] text-tinta focus:outline-none focus-visible:border-lente";
+  "rounded-xl border-2 border-tinta/15 bg-painel px-4 py-2.5 text-[15px] text-tinta focus:outline-none focus-visible:border-lente";
 
 const CHAVE_ROLAGEM = "dexforge:rolagem-busca";
 
@@ -219,7 +219,7 @@ function Pokedex() {
       </div>
 
       {erroAtual && (
-        <p role="alert" className="mb-6 rounded-xl bg-casco/10 px-4 py-3 text-center text-sm text-casco">
+        <p role="alert" className="mb-6 rounded-xl bg-casco/10 px-4 py-3 text-center text-sm text-alerta">
           {erroAtual}
         </p>
       )}
@@ -245,7 +245,7 @@ function Pokedex() {
         <div className="mt-10 flex justify-center">
           <button
             onClick={carregarMais}
-            className="rounded-xl bg-tinta px-6 py-3 font-display font-semibold text-white shadow-[0_4px_0_0_#000] transition-transform active:translate-y-1 active:shadow-none"
+            className="rounded-xl bg-contraste px-6 py-3 font-display font-semibold text-contraste-texto shadow-[0_4px_0_0_#000] transition-transform active:translate-y-1 active:shadow-none"
           >
             Mostrar mais {Math.min(PAGE_SIZE, total - resultados.length)}
           </button>

@@ -17,7 +17,7 @@ export default function PokemonCard({ id, nome, spriteUrl, tipos = [], marcadore
   return (
     <Link
       href={`/pokemon/${nome}`}
-      className="group relative flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-tinta/10 transition-shadow hover:shadow-[0_6px_0_0_var(--color-tinta)] hover:ring-tinta focus-visible:ring-tinta"
+      className="group relative flex flex-col overflow-hidden rounded-2xl bg-painel ring-1 ring-tinta/10 transition-shadow hover:shadow-[0_6px_0_0_var(--color-tinta)] hover:ring-tinta focus-visible:ring-tinta"
     >
       <div
         className="relative flex aspect-[4/3] items-center justify-center"

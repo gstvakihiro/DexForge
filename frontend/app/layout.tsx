@@ -8,6 +8,7 @@ import "./globals.css";
 import Aparelho from "@/components/aparelho";
 import AvisoServidor from "@/components/aviso-servidor";
 import ConquistaToaster from "@/components/conquista-toaster";
+import { SCRIPT_TEMA } from "@/lib/tema";
 
 // Endereço público do site: usado pra montar os links absolutos das prévias.
 // Na Vercel, VERCEL_PROJECT_PRODUCTION_URL já vem preenchida automaticamente.
@@ -35,7 +36,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className="h-full antialiased">
+    // suppressHydrationWarning: o script do tema pode adicionar a classe "dark" antes do React carregar
+    <html lang="pt-BR" className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+      </head>
       <body className="min-h-full">
         <Aparelho>{children}</Aparelho>
         <ConquistaToaster />

@@ -62,7 +62,7 @@ export default function Home() {
               onChange={(e) => setBusca(e.target.value)}
               placeholder="Ex.: pikachu ou 25"
               autoComplete="off"
-              className="min-w-0 flex-1 rounded-xl border-2 border-tinta bg-white px-4 py-3 text-base placeholder:text-tinta-suave/70 focus:outline-none focus-visible:border-lente"
+              className="min-w-0 flex-1 rounded-xl border-2 border-tinta bg-painel px-4 py-3 text-base placeholder:text-tinta-suave/70 focus:outline-none focus-visible:border-lente"
             />
             <button
               type="submit"
@@ -118,7 +118,7 @@ export default function Home() {
                   ))}
                   <Link
                     href={`/pokemon/${destaque.nome}`}
-                    className="ml-1 rounded-full bg-white px-3 py-1.5 font-display text-sm font-semibold text-tinta hover:bg-tela"
+                    className="ml-1 rounded-full bg-painel px-3 py-1.5 font-display text-sm font-semibold text-tinta hover:bg-tela"
                   >
                     Ver ficha
                   </Link>
@@ -136,7 +136,7 @@ export default function Home() {
           <Link
             key={a.href}
             href={a.href}
-            className="group rounded-2xl border-2 border-tinta/10 bg-white p-5 transition-colors hover:border-tinta"
+            className="group rounded-2xl border-2 border-tinta/10 bg-painel p-5 transition-colors hover:border-tinta"
           >
             <span className="font-display text-xl font-semibold text-tinta">{a.titulo}</span>
             <span className="mt-1 block text-sm text-tinta-suave">{a.texto}</span>

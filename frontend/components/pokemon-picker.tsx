@@ -97,10 +97,10 @@ export default function PokemonPicker({
             if (primeiro) escolher(primeiro);
           }
         }}
-        className="w-full bg-white border-2 border-tinta/10 rounded-xl px-4 py-2.5 text-sm placeholder:text-tinta-suave/70 focus:outline-none focus-visible:border-lente disabled:opacity-50"
+        className="w-full bg-painel border-2 border-tinta/10 rounded-xl px-4 py-2.5 text-sm placeholder:text-tinta-suave/70 focus:outline-none focus-visible:border-lente disabled:opacity-50"
       />
       {mostrarLista && (
-        <ul className="absolute z-20 mt-1 w-full bg-white border-2 border-tinta/15 rounded-xl overflow-hidden shadow-xl max-h-80 overflow-y-auto">
+        <ul className="absolute z-20 mt-1 w-full bg-painel border-2 border-tinta/15 rounded-xl overflow-hidden shadow-xl max-h-80 overflow-y-auto">
           {buscando && <li className="px-4 py-3 text-sm text-tinta-suave">Buscando...</li>}
           {atual && atual.itens.length === 0 && (
             <li className="px-4 py-3 text-sm text-tinta-suave">Nenhum Pokémon encontrado.</li>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { getGoogleLoginUrl } from "@/lib/auth";
 import { useLogado } from "@/lib/use-logado";
+import InterruptorTema from "@/components/botao-tema";
 
 const NAVEGACAO = [
   { href: "/pokemon", label: "Pokédex" },
@@ -29,7 +30,7 @@ export default function Aparelho({ children }: Props) {
   }
 
   return (
-    <div className="min-h-screen bg-casco px-2 pb-4 pt-3 sm:px-5 sm:pb-6 sm:pt-5">
+    <div className="min-h-screen bg-carcaca px-2 pb-4 pt-3 sm:px-5 sm:pb-6 sm:pt-5">
       <div className="mx-auto max-w-6xl">
         {/* Topo do aparelho */}
         <header className="flex items-center gap-4 px-1 sm:gap-5 sm:px-2">
@@ -54,7 +55,7 @@ export default function Aparelho({ children }: Props) {
                 className={`rounded-full px-4 py-2 font-display text-[15px] font-semibold transition-colors ${
                   ativo(item.href)
                     ? "bg-white text-casco"
-                    : "text-white/85 hover:bg-casco-escuro hover:text-white"
+                    : "text-white/85 hover:bg-carcaca-sombra hover:text-white"
                 }`}
               >
                 {item.label}
@@ -62,7 +63,8 @@ export default function Aparelho({ children }: Props) {
             ))}
           </nav>
 
-          <div className="ml-auto md:ml-2">
+          <div className="ml-auto flex items-center gap-3 md:ml-2">
+            <InterruptorTema />
             {logado ? (
               <Link
                 href="/dashboard"
@@ -94,7 +96,7 @@ export default function Aparelho({ children }: Props) {
               href={item.href}
               aria-current={ativo(item.href) ? "page" : undefined}
               className={`shrink-0 rounded-full px-3.5 py-1.5 font-display text-sm font-semibold ${
-                ativo(item.href) ? "bg-white text-casco" : "bg-casco-escuro/60 text-white"
+                ativo(item.href) ? "bg-white text-casco" : "bg-carcaca-sombra/60 text-white"
               }`}
             >
               {item.label}
@@ -112,14 +114,14 @@ export default function Aparelho({ children }: Props) {
           <path
             d="M0 3 H330 L370 21 H1000"
             fill="none"
-            stroke="var(--color-casco-escuro)"
+            stroke="var(--color-carcaca-sombra)"
             strokeWidth="3"
             vectorEffect="non-scaling-stroke"
           />
         </svg>
 
         {/* Moldura + tela */}
-        <div className="mt-2 rounded-[26px] bg-moldura p-2 shadow-[0_10px_0_0_var(--color-casco-escuro)] sm:rounded-[34px] sm:p-3">
+        <div className="mt-2 rounded-[26px] bg-moldura p-2 shadow-[0_10px_0_0_var(--color-carcaca-sombra)] sm:rounded-[34px] sm:p-3">
           <main className="ligar-tela min-h-[70vh] rounded-[18px] bg-tela px-4 py-6 sm:rounded-[24px] sm:px-8 sm:py-9">
             {children}
           </main>
