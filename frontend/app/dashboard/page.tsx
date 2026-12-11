@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { clearTokens, fetchCurrentUser, type CurrentUser } from "@/lib/auth";
+import { fetchCurrentUser, sair as encerrarSessao, type CurrentUser } from "@/lib/auth";
 import { NaoAutenticadoError } from "@/lib/colecao";
 import { anunciarConquistas, getDashboard, type Conquista, type Dashboard } from "@/lib/dashboard";
 import TipoBadge from "@/components/ui/tipo-badge";
@@ -66,8 +66,8 @@ export default function DashboardPage() {
     };
   }, [router]);
 
-  function sair() {
-    clearTokens();
+  async function sair() {
+    await encerrarSessao();
     router.replace("/");
   }
 

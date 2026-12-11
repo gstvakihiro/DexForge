@@ -71,7 +71,7 @@ e navegação por teclado com foco visível.
 ```mermaid
 flowchart LR
     U[Navegador] --> F[Frontend Next.js<br/>Vercel]
-    U --> B[API FastAPI<br/>Railway]
+    F -- /api/* repassado --> B[API FastAPI<br/>Railway]
     F -- prévias de link --> P[PokéAPI]
     B --> P
     B --> D[(PostgreSQL<br/>Neon)]
@@ -90,6 +90,10 @@ Algumas decisões que valem destacar:
   então duas requisições simultâneas nunca gravam nem anunciam a mesma conquista duas vezes.
 - **Prévias de link independentes do backend.** As imagens de Open Graph são geradas no servidor
   do frontend direto da PokéAPI, então funcionam mesmo com a API "dormindo" no plano gratuito.
+- **Sessão em cookies protegidos.** Os tokens JWT ficam em cookies `httpOnly` e `SameSite=Lax`,
+  que o JavaScript da página não lê. O navegador fala com a API pelo próprio domínio
+  (`/api/*`, repassado pelo Next.js), então os cookies são do site e não há CORS. O login
+  com Google usa o parâmetro `state` contra login forjado, e a sessão se renova sozinha.
 - **Migrações automáticas no deploy.** O `start.sh` roda `alembic upgrade head` antes de subir a API.
 
 ## Como rodar localmente
@@ -144,10 +148,11 @@ npm test
 | Cache | — | Redis opcional: sem `REDIS_URL`, o backend usa cache em memória |
 
 Variáveis de ambiente do **backend** (Railway): `DATABASE_URL`, `JWT_SECRET`, `GOOGLE_CLIENT_ID`,
-`GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` (`https://<backend>/auth/google/callback`),
-`FRONTEND_URL` (URL da Vercel) e `ENVIRONMENT=production`.
+`GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` (`https://<frontend>/api/auth/google/callback`,
+passando pelo proxy do frontend), `FRONTEND_URL` (URL da Vercel) e `ENVIRONMENT=production`.
 
-Variável do **frontend** (Vercel): `NEXT_PUBLIC_API_URL` (URL do backend no Railway).
+Variável do **frontend** (Vercel): `NEXT_PUBLIC_API_URL` (URL do backend no Railway, para onde
+o Next.js repassa as chamadas `/api/*`).
 
 No Google Cloud Console, a `GOOGLE_REDIRECT_URI` de produção precisa estar cadastrada
 em *Authorized redirect URIs*.
