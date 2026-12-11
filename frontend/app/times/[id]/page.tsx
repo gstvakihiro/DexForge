@@ -227,23 +227,17 @@ export default function EditarTimePage() {
                       />
                     ))}
                   </div>
-                  <div className="flex gap-2 text-xs text-tinta-suave/70">
-                    <button
+                  <div className="flex gap-1.5">
+                    <BotaoMover
+                      direcao="esquerda"
                       onClick={() => mover(i, -1)}
                       disabled={i === 0 || salvando}
-                      aria-label="Mover pra esquerda"
-                      className="hover:text-tinta disabled:opacity-20"
-                    >
-                      ←
-                    </button>
-                    <button
+                    />
+                    <BotaoMover
+                      direcao="direita"
                       onClick={() => mover(i, 1)}
                       disabled={i === ids.length - 1 || salvando}
-                      aria-label="Mover pra direita"
-                      className="hover:text-tinta disabled:opacity-20"
-                    >
-                      →
-                    </button>
+                    />
                   </div>
                 </div>
               );
@@ -262,5 +256,39 @@ export default function EditarTimePage() {
         <TeamAnalysis membros={time.membros} />
       </div>
     </div>
+  );
+}
+
+/** Botão de reordenar o time: ícone desenhado (igual nos dois sentidos) e área de toque confortável. */
+function BotaoMover({
+  direcao,
+  onClick,
+  disabled,
+}: {
+  direcao: "esquerda" | "direita";
+  onClick: () => void;
+  disabled: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={direcao === "esquerda" ? "Mover pra esquerda" : "Mover pra direita"}
+      className="flex size-8 items-center justify-center rounded-lg text-tinta-suave transition-colors hover:bg-tinta/10 hover:text-tinta disabled:pointer-events-none disabled:opacity-25"
+    >
+      <svg
+        viewBox="0 0 20 20"
+        className={`size-4 ${direcao === "esquerda" ? "rotate-180" : ""}`}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+      >
+        <path d="M4 10h12M11 5l5 5-5 5" />
+      </svg>
+    </button>
   );
 }

@@ -43,7 +43,7 @@ export default function Home() {
 
   return (
     <div className="flex flex-col gap-12">
-      <section className="grid items-center gap-8 lg:grid-cols-[1.1fr_1fr]">
+      <section className="grid grid-cols-[minmax(0,1fr)] items-center gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div>
           <h1 className="max-w-[14ch] font-display text-4xl font-bold leading-[1.05] tracking-tight text-tinta sm:text-6xl">
             Qual Pokémon você procura?
@@ -112,7 +112,7 @@ export default function Home() {
                     {destaque.nome}
                   </p>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {destaque.tipos.map((t) => (
                     <TipoBadge key={t} tipo={t} tamanho="p" />
                   ))}

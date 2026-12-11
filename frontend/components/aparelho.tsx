@@ -33,15 +33,15 @@ export default function Aparelho({ children }: Props) {
     <div className="min-h-screen bg-carcaca px-2 pb-4 pt-3 sm:px-5 sm:pb-6 sm:pt-5">
       <div className="mx-auto max-w-6xl">
         {/* Topo do aparelho */}
-        <header className="flex items-center gap-4 px-1 sm:gap-5 sm:px-2">
-          <Link href="/" aria-label="DexForge, página inicial" className="flex shrink-0 items-center gap-4">
-            <span className="lente block size-11 rounded-full sm:size-14" aria-hidden />
+        <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1 sm:flex-nowrap sm:gap-5 sm:px-2">
+          <Link href="/" aria-label="DexForge, página inicial" className="flex shrink-0 items-center gap-3 sm:gap-4">
+            <span className="lente block size-10 rounded-full sm:size-14" aria-hidden />
             <span className="hidden gap-1.5 self-start pt-1 sm:flex" aria-hidden>
               <span className="led block size-3 rounded-full bg-led-vermelho" />
               <span className="led block size-3 rounded-full bg-led-amarelo" />
               <span className="led block size-3 rounded-full bg-led-verde" />
             </span>
-            <span className="font-display text-2xl font-bold tracking-tight text-white sm:text-[28px]">
+            <span className="font-display text-[22px] font-bold tracking-tight text-white sm:text-[28px]">
               DexForge
             </span>
           </Link>
@@ -63,24 +63,26 @@ export default function Aparelho({ children }: Props) {
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-3 md:ml-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2.5 sm:gap-3 md:ml-2">
             <InterruptorTema />
             {logado ? (
               <Link
                 href="/dashboard"
                 aria-current={ativo("/dashboard") ? "page" : undefined}
-                className={`rounded-full px-4 py-2 font-display text-[15px] font-semibold ring-2 ring-inset transition-colors ${
+                className={`whitespace-nowrap rounded-full px-3.5 py-2 font-display text-[15px] font-semibold ring-2 ring-inset transition-colors sm:px-4 ${
                   ativo("/dashboard")
                     ? "bg-white text-casco ring-white"
                     : "text-white ring-white/60 hover:bg-white hover:text-casco"
                 }`}
               >
-                Meu painel
+                {/* No celular só "Painel", pra caber com a fonte do sistema aumentada */}
+                <span className="sm:hidden">Painel</span>
+                <span className="hidden sm:inline">Meu painel</span>
               </Link>
             ) : (
               <a
                 href={getGoogleLoginUrl()}
-                className="rounded-full bg-white px-4 py-2 font-display text-[15px] font-semibold text-casco hover:bg-tela"
+                className="whitespace-nowrap rounded-full bg-white px-3.5 py-2 font-display text-[15px] font-semibold text-casco hover:bg-tela sm:px-4"
               >
                 Entrar
               </a>

@@ -41,15 +41,21 @@ export default function ConquistaToaster() {
   if (avisos.length === 0) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs" role="status" aria-live="polite">
+    // Largura presa à tela (não só em rem): com a fonte do sistema aumentada, o aviso
+    // não passa da borda. No celular ocupa a largura toda, acima da barra do navegador.
+    <div
+      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 flex flex-col gap-2 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-80 sm:max-w-[calc(100vw-2rem)]"
+      role="status"
+      aria-live="polite"
+    >
       {avisos.map(({ chave, conquista }) => (
         <Link
           key={chave}
           href="/dashboard#conquistas"
-          className="flex items-center gap-3 rounded-2xl bg-moldura px-4 py-3 text-white shadow-[0_6px_0_0_#000] ring-2 ring-led-amarelo animate-[aparecer_0.3s_ease-out]"
+          className="flex min-w-0 items-center gap-3 rounded-2xl bg-moldura px-4 py-3 text-white shadow-[0_6px_0_0_#000] ring-2 ring-led-amarelo animate-[aparecer_0.3s_ease-out]"
         >
-          <span className="text-3xl">{conquista.emoji}</span>
-          <span>
+          <span className="shrink-0 text-3xl" aria-hidden>{conquista.emoji}</span>
+          <span className="min-w-0 flex-1">
             <span className="block text-xs text-led-amarelo">Conquista desbloqueada</span>
             <span className="block font-display font-semibold">{conquista.titulo}</span>
             <span className="block text-xs text-white/60">{conquista.descricao}</span>

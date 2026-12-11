@@ -112,7 +112,7 @@ export default function ColecaoPage() {
         </section>
 
         {/* Abas */}
-        <div className="flex gap-2 mb-6">
+        <div className="mb-6 flex flex-wrap gap-2">
           {ABAS.map((aba) => (
             <button
               key={aba.valor}
