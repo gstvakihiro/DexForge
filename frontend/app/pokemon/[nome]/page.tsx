@@ -169,15 +169,23 @@ export default function PokemonDetailPage() {
               <ColecaoButtons pokemonId={pokemon.id} />
             </div>
 
-            {pokemon.cry_url && (
-              <button
-                onClick={() => tocarCry(pokemon.cry_url!)}
-                disabled={tocando}
-                className="flex items-center gap-2 bg-black/30 border border-white/10 hover:border-white/30 disabled:opacity-60 rounded-lg px-4 py-2 text-sm transition-colors"
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={`/comparar?a=${pokemon.nome}`}
+                className="flex items-center gap-2 bg-black/30 border border-white/10 hover:border-white/30 rounded-lg px-4 py-2 text-sm transition-colors"
               >
-                {tocando ? "🔊 Tocando..." : "🔈 Ouvir o grito"}
-              </button>
-            )}
+                ⚖️ Comparar
+              </Link>
+              {pokemon.cry_url && (
+                <button
+                  onClick={() => tocarCry(pokemon.cry_url!)}
+                  disabled={tocando}
+                  className="flex items-center gap-2 bg-black/30 border border-white/10 hover:border-white/30 disabled:opacity-60 rounded-lg px-4 py-2 text-sm transition-colors"
+                >
+                  {tocando ? "🔊 Tocando..." : "🔈 Ouvir o grito"}
+                </button>
+              )}
+            </div>
           </div>
         </section>
 

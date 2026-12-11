@@ -19,7 +19,7 @@ Uma Pokédex completa, construída como projeto de portfólio full stack — bus
 - [x] Fase 1 — Base e Autenticação
 - [x] Fase 2 — Busca e Detalhes
 - [x] Fase 3 — Favoritos e Coleção
-- [ ] Fase 4 — Comparador e Team Builder
+- [x] Fase 4 — Comparador e Team Builder
 - [ ] Fase 5 — Dashboard, Conquistas e Deploy
 
 ## Como rodar localmente

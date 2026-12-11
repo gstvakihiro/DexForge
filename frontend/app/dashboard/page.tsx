@@ -57,6 +57,12 @@ export default function DashboardPage() {
           Minha coleção
         </Link>
         <Link
+          href="/times"
+          className="bg-neutral-900 border border-neutral-800 hover:border-neutral-600 px-5 py-2.5 rounded-lg transition-colors"
+        >
+          Meus times
+        </Link>
+        <Link
           href="/pokemon"
           className="bg-neutral-900 border border-neutral-800 hover:border-neutral-600 px-5 py-2.5 rounded-lg transition-colors"
         >

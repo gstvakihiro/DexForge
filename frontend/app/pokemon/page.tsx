@@ -114,9 +114,11 @@ export default function PokedexPage() {
             <Link href="/" className="text-sm text-neutral-500 hover:text-neutral-300">
               ← Voltar
             </Link>
-            <Link href="/colecao" className="text-sm text-neutral-400 hover:text-white">
-              Minha coleção →
-            </Link>
+            <nav className="flex gap-4 text-sm text-neutral-400">
+              <Link href="/comparar" className="hover:text-white">Comparar</Link>
+              <Link href="/times" className="hover:text-white">Times</Link>
+              <Link href="/colecao" className="hover:text-white">Minha coleção</Link>
+            </nav>
           </div>
           <div className="flex items-end justify-between gap-4 mt-2">
             <h1 className="text-3xl font-bold">

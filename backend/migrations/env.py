@@ -19,6 +19,7 @@ from app.core.config import settings
 from app.db.database import Base
 from app.models.user import User  # noqa: F401 — precisa importar pra o Alembic "enxergar" a tabela
 from app.models.user_pokemon import UserPokemon  # noqa: F401
+from app.models.team import Team, TeamMember  # noqa: F401
 
 # Pega a URL do banco direto do nosso .env, em vez do alembic.ini
 config.set_main_option("sqlalchemy.url", settings.database_url)

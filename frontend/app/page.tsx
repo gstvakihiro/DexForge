@@ -23,6 +23,11 @@ export default function Home() {
 
         <RandomPokemonButton />
 
+        <div className="flex gap-4 text-sm text-neutral-400">
+          <Link href="/comparar" className="hover:text-white">⚖️ Comparador</Link>
+          <Link href="/times" className="hover:text-white">🧩 Team Builder</Link>
+        </div>
+
         <a
           href={getGoogleLoginUrl()}
           className="flex items-center gap-3 bg-white text-neutral-900 font-medium px-6 py-3 rounded-lg hover:bg-neutral-200 transition-colors"
