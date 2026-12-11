@@ -12,6 +12,7 @@ const ATALHOS = [
   { href: "/comparar", titulo: "Comparar", texto: "Dois Pokémon lado a lado: stats e vantagem de tipo." },
   { href: "/times", titulo: "Times", texto: "Monte equipes de 6 e veja as fraquezas em comum." },
   { href: "/colecao", titulo: "Coleção", texto: "Seus favoritos, capturados e o progresso da Pokédex." },
+  { href: "/liga", titulo: "Liga", texto: "Monte um time por sorteio e enfrente 5 adversários." },
 ];
 
 export default function Home() {
@@ -131,7 +132,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section aria-label="Atalhos" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label="Atalhos" className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {ATALHOS.map((a) => (
           <Link
             key={a.href}

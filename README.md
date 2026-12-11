@@ -58,6 +58,11 @@ comparador, team builder, painel e conquistas — projeto de portfólio full sta
 Na ficha, a seção **Onde encontrar** mostra, jogo a jogo, a região, o local, como encontrar,
 os níveis e a chance de aparecer, marcando o que é exclusivo de uma versão.
 
+A **Liga** é um minijogo: em seis rodadas, você escolhe um entre três tipos sorteados e depois
+um entre três Pokémon daquele tipo (lendários aparecem raramente, e dá para sortear de novo
+3 vezes). Com o time montado, enfrenta 5 adversários cada vez mais fortes, do Rival ao Campeão,
+em batalhas narradas nocaute a nocaute. Uma derrota encerra a liga.
+
 Também tem **modo escuro** (segue o tema do sistema, com um interruptor no topo do aparelho),
 login com Google, prévia com imagem ao compartilhar links (inclusive uma por Pokémon)
 e navegação por teclado com foco visível.
@@ -101,6 +106,10 @@ Algumas decisões que valem destacar:
 - **Locais sem dezenas de chamadas extras.** A PokéAPI só informa a área de encontro; uma tabela
   gerada a partir dos dados públicos dela (`backend/scripts/gerar_locais.py`) traduz cada área em
   local e região, sem 2 chamadas a mais por área.
+- **Liga sem servidor e testável.** O jogo roda inteiro no navegador, com os stats das 1025
+  espécies numa tabela de 99 KB (`frontend/scripts/gerar_dados_liga.py`). Todo sorteio usa um
+  gerador com semente, então a mesma semente repete a partida, e a dificuldade foi calibrada
+  simulando milhares de ligas: escolhendo bem, cerca de 1 em cada 6 chega ao título.
 - **Migrações automáticas no deploy.** O `start.sh` roda `alembic upgrade head` antes de subir a API.
 
 ## Como rodar localmente
@@ -132,7 +141,8 @@ A cada push, o GitHub Actions roda as duas suítes:
   entre usuários), conquistas com requisições simultâneas, tokens JWT e o cache.
   A PokéAPI é trocada por dados fixos, então os testes não dependem de internet.
 - **Frontend (Vitest):** tabela de tipos conferida com as contagens oficiais, contraste
-  dos badges de tipo e formatação.
+  dos badges de tipo, formatação e as regras da Liga (sorteio, rerolls, raridade dos lendários,
+  dificuldade crescente e batalha).
 
 ```bash
 # Backend (precisa de um PostgreSQL; ajuste o DATABASE_URL)

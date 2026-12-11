@@ -11,6 +11,7 @@ const NAVEGACAO = [
   { href: "/comparar", label: "Comparar" },
   { href: "/times", label: "Times" },
   { href: "/colecao", label: "Coleção" },
+  { href: "/liga", label: "Liga" },
 ];
 
 interface Props {
