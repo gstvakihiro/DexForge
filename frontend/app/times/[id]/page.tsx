@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { ItemOrdenavel, ListaOrdenavel, mover as moverNaLista } from "@/components/ordenavel";
 import PokemonPicker from "@/components/pokemon-picker";
 import TeamAnalysis from "@/components/team-analysis";
 import { getGoogleLoginUrl } from "@/lib/auth";
@@ -108,19 +109,23 @@ export default function EditarTimePage() {
       const novo = await atualizarTime(id, dados);
       setEstado({ id, status: "ok", time: novo });
       checarConquistas();
+      return true;
     } catch (e) {
       if (e instanceof NaoAutenticadoError) setEstado({ id, status: "sessao-expirada" });
       else setErroAcao(e instanceof Error ? e.message : "Não deu pra salvar.");
+      return false;
     } finally {
       setSalvando(false);
     }
   }
 
-  function mover(posicao: number, direcao: -1 | 1) {
-    const novos = [...ids];
-    const alvo = posicao + direcao;
-    [novos[posicao], novos[alvo]] = [novos[alvo], novos[posicao]];
-    salvar({ pokemon_ids: novos });
+  // Reordenar mostra a nova ordem na hora (sem esperar o servidor) e desfaz se o salvamento falhar
+  async function mover(de: number, para: number) {
+    const anterior = time;
+    const membros = moverNaLista(time.membros, de, para);
+    setEstado({ id, status: "ok", time: { ...time, membros } });
+    const ok = await salvar({ pokemon_ids: membros.map((m) => m.pokemon_id) });
+    if (!ok) setEstado((atual) => (atual?.status === "ok" ? { id, status: "ok", time: anterior } : atual));
   }
 
   function confirmarNome() {
@@ -185,6 +190,7 @@ export default function EditarTimePage() {
 
         {/* Slots do time */}
         <section className="bg-painel border-2 border-tinta/10 rounded-2xl p-5 mb-6">
+          <ListaOrdenavel ids={ids} onMover={mover} layout="grade" desabilitado={salvando}>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5">
             {Array.from({ length: TAMANHO_MAXIMO_TIME }).map((_, i) => {
               const m = time.membros[i];
@@ -199,9 +205,10 @@ export default function EditarTimePage() {
                 );
               }
               return (
-                <div
+                <ItemOrdenavel
+                  id={m.pokemon_id}
                   key={m.pokemon_id}
-                  className="group relative aspect-[3/4] rounded-xl border-2 border-tinta/10 bg-painel flex flex-col items-center justify-center gap-1 p-2"
+                  className="group aspect-[3/4] rounded-xl border-2 border-tinta/10 bg-painel flex flex-col items-center justify-center gap-1 p-2"
                   style={{ boxShadow: `inset 0 -40px 40px -30px ${TYPE_COLORS[m.tipos[0]] ?? "#888"}55` }}
                 >
                   <button
@@ -214,7 +221,7 @@ export default function EditarTimePage() {
                   </button>
                   <Link href={`/pokemon/${m.pokemon_nome}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={m.sprite_url} alt={m.pokemon_nome} className="w-16 h-16 object-contain" />
+                    <img src={m.sprite_url} alt={m.pokemon_nome} draggable={false} className="w-16 h-16 object-contain" />
                   </Link>
                   <span className="font-display text-sm font-semibold capitalize text-center leading-tight">{m.pokemon_nome}</span>
                   <div className="flex gap-1">
@@ -230,19 +237,23 @@ export default function EditarTimePage() {
                   <div className="flex gap-1.5">
                     <BotaoMover
                       direcao="esquerda"
-                      onClick={() => mover(i, -1)}
+                      onClick={() => mover(i, i - 1)}
                       disabled={i === 0 || salvando}
                     />
                     <BotaoMover
                       direcao="direita"
-                      onClick={() => mover(i, 1)}
+                      onClick={() => mover(i, i + 1)}
                       disabled={i === ids.length - 1 || salvando}
                     />
                   </div>
-                </div>
+                </ItemOrdenavel>
               );
             })}
           </div>
+          </ListaOrdenavel>
+          {ids.length > 1 && (
+            <p className="-mt-2 mb-4 text-xs text-tinta-suave">Segure e arraste um Pokémon para mudar a ordem.</p>
+          )}
 
           <PokemonPicker
             placeholder={cheio ? "Time completo (6/6)" : "Adicionar Pokémon ao time..."}

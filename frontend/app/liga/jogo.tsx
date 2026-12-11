@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ItemOrdenavel, ListaOrdenavel, mover as moverNaLista } from "@/components/ordenavel";
 import TipoBadge from "@/components/ui/tipo-badge";
 import { corDoTextoSobreTipo, corDoTipo, nomeDoTipo, numeroDex } from "@/lib/pokemon";
 import { type Aleatorio, criarAleatorio, novaSemente } from "@/lib/liga/aleatorio";
@@ -374,10 +375,8 @@ function TelaPreparo({
   onReordenar: (time: PokemonLiga[]) => void;
   onEntrar: () => void;
 }) {
-  function mover(i: number, delta: number) {
-    const novo = [...time];
-    [novo[i], novo[i + delta]] = [novo[i + delta], novo[i]];
-    onReordenar(novo);
+  function mover(de: number, para: number) {
+    onReordenar(moverNaLista(time, de, para));
   }
 
   return (
@@ -385,15 +384,16 @@ function TelaPreparo({
       <h1 className="font-display text-3xl font-bold tracking-tight text-tinta">Time pronto</h1>
       <p className="mt-2 text-tinta-suave">
         Os Pokémon entram em campo nesta ordem, um depois do outro. Quem abre a batalha enfrenta o adversário inteiro
-        até cair, então vale começar com alguém forte e rápido.
+        até cair, então vale começar com alguém forte e rápido. Segure e arraste para mudar a ordem.
       </p>
 
+      <ListaOrdenavel ids={time.map((p) => p.id)} onMover={mover}>
       <ol className="mt-6 flex flex-col gap-2">
         {time.map((p, i) => (
-          <li key={p.id} className="flex items-center gap-3 rounded-2xl bg-painel py-2 pl-3 pr-2 ring-1 ring-tinta/10">
+          <ItemOrdenavel as="li" id={p.id} key={p.id} className="flex items-center gap-3 rounded-2xl bg-painel py-2 pl-3 pr-2 ring-1 ring-tinta/10">
             <span className="w-4 font-display text-sm font-semibold text-tinta-suave">{i + 1}</span>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={sprite(p.id)} alt="" className="size-14 shrink-0 object-contain [image-rendering:pixelated]" />
+            <img src={sprite(p.id)} alt="" draggable={false} className="size-14 shrink-0 object-contain [image-rendering:pixelated]" />
             <div className="min-w-0 flex-1">
               <p className="truncate font-display font-semibold capitalize text-tinta">{p.nome}</p>
               <span className="mt-1 flex flex-wrap gap-1">
@@ -408,12 +408,13 @@ function TelaPreparo({
               Vel. <span className="font-display font-semibold text-tinta">{p.stats[5]}</span>
             </span>
             <div className="flex flex-col">
-              <BotaoMover direcao="cima" onClick={() => mover(i, -1)} disabled={i === 0} />
-              <BotaoMover direcao="baixo" onClick={() => mover(i, 1)} disabled={i === time.length - 1} />
+              <BotaoMover direcao="cima" onClick={() => mover(i, i - 1)} disabled={i === 0} />
+              <BotaoMover direcao="baixo" onClick={() => mover(i, i + 1)} disabled={i === time.length - 1} />
             </div>
-          </li>
+          </ItemOrdenavel>
         ))}
       </ol>
+      </ListaOrdenavel>
 
       <button
         type="button"
