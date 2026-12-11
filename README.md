@@ -112,6 +112,28 @@ docker compose exec backend alembic upgrade head
 
 O frontend fica em `localhost:3000` e a documentação da API em `localhost:8000/docs`.
 
+## Testes
+
+A cada push, o GitHub Actions roda as duas suítes:
+
+- **Backend (pytest):** contra um PostgreSQL de verdade, aplicando as migrações num banco vazio.
+  Cobre busca e ficha, formas e evoluções ramificadas, coleção, times (inclusive o isolamento
+  entre usuários), conquistas com requisições simultâneas, tokens JWT e o cache.
+  A PokéAPI é trocada por dados fixos, então os testes não dependem de internet.
+- **Frontend (Vitest):** tabela de tipos conferida com as contagens oficiais, contraste
+  dos badges de tipo e formatação.
+
+```bash
+# Backend (precisa de um PostgreSQL; ajuste o DATABASE_URL)
+cd backend
+pip install -r requirements.txt -r requirements-dev.txt
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/dexforge_test pytest
+
+# Frontend
+cd frontend
+npm test
+```
+
 ## Deploy
 
 | Parte | Onde | Configuração |
