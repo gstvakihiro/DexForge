@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import PokemonPicker from "@/components/pokemon-picker";
 import TipoBadge from "@/components/ui/tipo-badge";
-import { getPokemonDetail, TYPE_COLORS, type PokemonDetail } from "@/lib/pokemon";
+import { getPokemonDetail, getRandomPokemon, TYPE_COLORS, type PokemonDetail } from "@/lib/pokemon";
 import { formatarMultiplicador, melhorStab } from "@/lib/type-chart";
 
 const STAT_LABELS: Record<string, string> = {
@@ -59,10 +59,14 @@ function Lado({
   rotulo,
   info,
   onTrocar,
+  onSortear,
+  sorteando,
 }: {
   rotulo: string;
   info: ReturnType<typeof usePokemon>;
   onTrocar: (nome: string) => void;
+  onSortear: () => void;
+  sorteando: boolean;
 }) {
   const { pokemon, carregando, erro } = info;
   return (
@@ -97,7 +101,23 @@ function Lado({
           {erro ? "Pokémon não encontrado." : carregando ? "Carregando..." : `Escolha o ${rotulo}`}
         </p>
       )}
-      <PokemonPicker placeholder="Trocar…" onSelect={(p) => onTrocar(p.nome)} />
+      <div className="flex w-full flex-col gap-2 sm:flex-row">
+        <div className="min-w-0 flex-1">
+          <PokemonPicker placeholder="Trocar…" onSelect={(p) => onTrocar(p.nome)} />
+        </div>
+        <button
+          onClick={onSortear}
+          disabled={sorteando}
+          aria-label={`Sortear o ${rotulo} Pokémon`}
+          title="Sortear"
+          className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 border-tinta/15 bg-white px-3 py-2 font-display text-sm font-semibold hover:border-tinta disabled:opacity-50 sm:py-0 sm:text-lg"
+        >
+          <span aria-hidden className={sorteando ? "inline-block animate-spin" : "inline-block"}>
+            🎲
+          </span>
+          <span className="sm:hidden">Sortear</span>
+        </button>
+      </div>
     </div>
   );
 }
@@ -118,31 +138,86 @@ function Comparador() {
     router.replace(`/comparar?${q.toString()}`, { scroll: false });
   }
 
+  const [sorteando, setSorteando] = useState<{ a: boolean; b: boolean }>({ a: false, b: false });
+  const [erroSorteio, setErroSorteio] = useState(false);
+
+  // Sorteia um Pokémon diferente de "evitar" (pra não comparar um com ele mesmo)
+  async function sortearUm(evitar: string | null): Promise<string> {
+    for (let tentativa = 0; tentativa < 3; tentativa++) {
+      const p = await getRandomPokemon();
+      if (p.nome !== evitar) return p.nome;
+    }
+    return (await getRandomPokemon()).nome;
+  }
+
+  async function sortear(lados: ("a" | "b")[]) {
+    setErroSorteio(false);
+    setSorteando({ a: lados.includes("a"), b: lados.includes("b") });
+    try {
+      let novoA = nomeA;
+      let novoB = nomeB;
+      if (lados.includes("a")) novoA = await sortearUm(novoB);
+      if (lados.includes("b")) novoB = await sortearUm(novoA);
+      atualizarUrl(novoA, novoB);
+    } catch {
+      setErroSorteio(true);
+    } finally {
+      setSorteando({ a: false, b: false });
+    }
+  }
+
   const pa = a.pokemon;
   const pb = b.pokemon;
   const ambos = pa && pb;
 
   return (
     <div className="max-w-4xl mx-auto">
-      <header className="mb-8 flex items-end justify-between">
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="mt-1 font-display text-4xl font-bold tracking-tight">
             Comparador
           </h1>
         </div>
-        {(nomeA || nomeB) && (
+        <div className="flex flex-wrap justify-end gap-2">
           <button
-            onClick={() => atualizarUrl(nomeB, nomeA)}
-            className="text-sm bg-white border-2 border-tinta/10 hover:border-tinta rounded-xl px-4 py-2"
+            onClick={() => sortear(["a", "b"])}
+            disabled={sorteando.a || sorteando.b}
+            className="whitespace-nowrap rounded-xl border-2 border-tinta/10 bg-white px-4 py-2 font-display text-sm font-semibold hover:border-tinta disabled:opacity-50"
           >
-            ⇄ Inverter
+            🎲 Sortear os dois
           </button>
-        )}
+          {(nomeA || nomeB) && (
+            <button
+              onClick={() => atualizarUrl(nomeB, nomeA)}
+              className="whitespace-nowrap rounded-xl border-2 border-tinta/10 bg-white px-4 py-2 font-display text-sm font-semibold hover:border-tinta"
+            >
+              ⇄ Inverter
+            </button>
+          )}
+        </div>
       </header>
 
+      {erroSorteio && (
+        <p role="alert" className="mb-4 rounded-xl bg-casco/10 px-4 py-3 text-center text-sm text-casco">
+          O sorteio falhou. Tente de novo em instantes.
+        </p>
+      )}
+
       <div className="grid grid-cols-2 gap-4 mb-8">
-        <Lado rotulo="primeiro" info={a} onTrocar={(n) => atualizarUrl(n, nomeB)} />
-        <Lado rotulo="segundo" info={b} onTrocar={(n) => atualizarUrl(nomeA, n)} />
+        <Lado
+          rotulo="primeiro"
+          info={a}
+          onTrocar={(n) => atualizarUrl(n, nomeB)}
+          onSortear={() => sortear(["a"])}
+          sorteando={sorteando.a}
+        />
+        <Lado
+          rotulo="segundo"
+          info={b}
+          onTrocar={(n) => atualizarUrl(nomeA, n)}
+          onSortear={() => sortear(["b"])}
+          sorteando={sorteando.b}
+        />
       </div>
 
       {ambos && (
