@@ -25,6 +25,7 @@ class MarcacaoOut(BaseModel):
     favorito: bool
     capturado: bool
     sprite_url: str
+    tipos: list[str] = []
     updated_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)

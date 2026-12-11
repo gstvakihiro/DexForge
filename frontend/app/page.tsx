@@ -1,47 +1,148 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getGoogleLoginUrl } from "@/lib/auth";
+import { useRouter } from "next/navigation";
 import RandomPokemonButton from "@/components/random-pokemon-button";
+import TipoBadge from "@/components/ui/tipo-badge";
+import { corDoTipo, getRandomPokemon, numeroDex, type PokemonDetail } from "@/lib/pokemon";
+
+const ATALHOS = [
+  { href: "/pokemon", titulo: "Pokédex", texto: "Todos os Pokémon, com filtro por tipo e geração." },
+  { href: "/comparar", titulo: "Comparar", texto: "Dois Pokémon lado a lado: stats e vantagem de tipo." },
+  { href: "/times", titulo: "Times", texto: "Monte equipes de 6 e veja as fraquezas em comum." },
+  { href: "/colecao", titulo: "Coleção", texto: "Seus favoritos, capturados e o progresso da Pokédex." },
+];
 
 export default function Home() {
+  const router = useRouter();
+  const [busca, setBusca] = useState("");
+  const [destaque, setDestaque] = useState<PokemonDetail | null>(null);
+
+  // Um Pokémon sorteado pro visor. Se a API falhar, o visor só não aparece.
+  useEffect(() => {
+    let cancelado = false;
+    getRandomPokemon()
+      .then((p) => {
+        if (!cancelado) setDestaque(p);
+      })
+      .catch(() => {});
+    return () => {
+      cancelado = true;
+    };
+  }, []);
+
+  function buscar(e: React.FormEvent) {
+    e.preventDefault();
+    const termo = busca.trim().toLowerCase();
+    if (!termo) return router.push("/pokemon");
+    // Número? Vai direto pra ficha. Nome? Abre a busca já filtrada.
+    if (/^\d+$/.test(termo)) return router.push(`/pokemon/${Number(termo)}`);
+    router.push(`/pokemon?nome=${encodeURIComponent(termo)}`);
+  }
+
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-neutral-950 text-white px-4">
-      <h1 className="text-4xl font-bold tracking-tight">
-        Dex<span className="text-red-500">Forge</span>
-      </h1>
-      <p className="text-neutral-400 text-center max-w-md">
-        Uma Pokédex completa — busca, coleção pessoal, comparador, team
-        builder e conquistas.
-      </p>
+    <div className="flex flex-col gap-12">
+      <section className="grid items-center gap-8 lg:grid-cols-[1.1fr_1fr]">
+        <div>
+          <h1 className="max-w-[14ch] font-display text-4xl font-bold leading-[1.05] tracking-tight text-tinta sm:text-6xl">
+            Qual Pokémon você procura?
+          </h1>
+          <p className="mt-4 max-w-md text-tinta-suave">
+            Busque pelo nome ou pelo número da Pokédex Nacional.
+          </p>
 
-      <div className="flex flex-col items-center gap-3">
-        <Link
-          href="/pokemon"
-          className="bg-red-500 hover:bg-red-600 text-white font-medium px-6 py-3 rounded-lg transition-colors"
-        >
-          Explorar Pokédex
-        </Link>
+          <form onSubmit={buscar} className="mt-7 flex max-w-lg gap-2" role="search">
+            <label htmlFor="busca-home" className="sr-only">
+              Nome ou número do Pokémon
+            </label>
+            <input
+              id="busca-home"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder="Ex.: pikachu ou 25"
+              autoComplete="off"
+              className="min-w-0 flex-1 rounded-xl border-2 border-tinta bg-white px-4 py-3 text-base placeholder:text-tinta-suave/70 focus:outline-none focus-visible:border-lente"
+            />
+            <button
+              type="submit"
+              className="rounded-xl bg-casco px-5 font-display font-semibold text-white shadow-[0_4px_0_0_var(--color-casco-escuro)] transition-transform active:translate-y-1 active:shadow-none"
+            >
+              Buscar
+            </button>
+          </form>
 
-        <RandomPokemonButton />
-
-        <div className="flex gap-4 text-sm text-neutral-400">
-          <Link href="/comparar" className="hover:text-white">⚖️ Comparador</Link>
-          <Link href="/times" className="hover:text-white">🧩 Team Builder</Link>
+          <div className="mt-4 flex">
+            <RandomPokemonButton />
+          </div>
         </div>
 
-        <a
-          href={getGoogleLoginUrl()}
-          className="flex items-center gap-3 bg-white text-neutral-900 font-medium px-6 py-3 rounded-lg hover:bg-neutral-200 transition-colors"
-        >
-          Entrar com Google
-        </a>
-      </div>
+        {/* Visor com o Pokémon em destaque */}
+        <div className="relative overflow-hidden rounded-3xl bg-moldura p-3">
+          <div
+            className="varredura relative flex aspect-[5/4] items-center justify-center rounded-2xl"
+            style={{
+              background: destaque
+                ? `radial-gradient(circle at 50% 45%, ${corDoTipo(destaque.tipos[0])}aa, #1b2a30 72%)`
+                : "#1b2a30",
+            }}
+          >
+            {destaque ? (
+              <>
+                <span className="absolute left-4 top-3 font-display text-sm font-semibold text-white/70">
+                  {numeroDex(destaque.id)}
+                </span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={destaque.artwork_url ?? destaque.sprite_url}
+                  alt={destaque.nome}
+                  className="h-[82%] w-[82%] object-contain drop-shadow-[0_12px_18px_rgb(0_0_0/0.45)]"
+                />
+              </>
+            ) : (
+              <span className="size-16 animate-pulse rounded-full bg-white/10" aria-hidden />
+            )}
+          </div>
+          <div className="flex flex-col gap-3 px-2 pb-1 pt-3 sm:flex-row sm:items-center sm:justify-between">
+            {destaque ? (
+              <>
+                <div className="min-w-0">
+                  <p className="text-xs text-white/55">Em destaque agora</p>
+                  <p className="truncate font-display text-xl font-semibold capitalize text-white">
+                    {destaque.nome}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {destaque.tipos.map((t) => (
+                    <TipoBadge key={t} tipo={t} tamanho="p" />
+                  ))}
+                  <Link
+                    href={`/pokemon/${destaque.nome}`}
+                    className="ml-1 rounded-full bg-white px-3 py-1.5 font-display text-sm font-semibold text-tinta hover:bg-tela"
+                  >
+                    Ver ficha
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-white/55">Ligando o visor…</p>
+            )}
+          </div>
+        </div>
+      </section>
 
-      <Link
-        href="/dashboard"
-        className="text-sm text-neutral-500 hover:text-neutral-300 underline"
-      >
-        Já tenho uma sessão ativa →
-      </Link>
-    </main>
+      <section aria-label="Atalhos" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {ATALHOS.map((a) => (
+          <Link
+            key={a.href}
+            href={a.href}
+            className="group rounded-2xl border-2 border-tinta/10 bg-white p-5 transition-colors hover:border-tinta"
+          >
+            <span className="font-display text-xl font-semibold text-tinta">{a.titulo}</span>
+            <span className="mt-1 block text-sm text-tinta-suave">{a.texto}</span>
+          </Link>
+        ))}
+      </section>
+    </div>
   );
 }

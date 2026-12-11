@@ -4,14 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { getRandomPokemon } from "@/lib/pokemon";
 
-interface Props {
-  className?: string;
-}
-
 /**
  * Sorteia um Pokémon no backend e navega direto pra página de detalhe dele.
  */
-export default function RandomPokemonButton({ className = "" }: Props) {
+export default function RandomPokemonButton() {
   const router = useRouter();
   const [sorteando, setSorteando] = useState(false);
   const [erro, setErro] = useState(false);
@@ -29,16 +25,20 @@ export default function RandomPokemonButton({ className = "" }: Props) {
   }
 
   return (
-    <div className="flex flex-col items-center gap-1">
+    <div className="flex flex-col items-start gap-1">
       <button
         onClick={sortear}
         disabled={sorteando}
-        className={`flex items-center gap-2 bg-neutral-900 border border-neutral-800 hover:border-neutral-600 disabled:opacity-60 rounded-lg px-4 py-2.5 text-sm transition-colors ${className}`}
+        className="inline-flex items-center gap-2 rounded-xl border-2 border-tinta/15 bg-white px-4 py-2.5 font-display text-sm font-semibold text-tinta transition-colors hover:border-tinta disabled:opacity-60"
       >
-        <span className={sorteando ? "animate-spin" : ""}>🎲</span>
-        {sorteando ? "Sorteando..." : "Pokémon aleatório"}
+        <span aria-hidden className={sorteando ? "animate-spin" : ""}>
+          🎲
+        </span>
+        {sorteando ? "Sorteando…" : "Pokémon aleatório"}
       </button>
-      {erro && <span className="text-xs text-red-400">Não deu pra sortear agora. Tenta de novo.</span>}
+      {erro && (
+        <span className="text-xs text-casco">O sorteio falhou. Tente de novo em instantes.</span>
+      )}
     </div>
   );
 }

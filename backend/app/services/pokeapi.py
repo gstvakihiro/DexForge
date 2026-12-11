@@ -93,6 +93,35 @@ def _get_names_by_generation(geracao: str) -> set[str]:
     return set(names)
 
 
+# Os 18 tipos oficiais (os tipos "unknown" e "shadow" da PokéAPI não têm Pokémon jogáveis)
+TIPOS = [
+    "normal", "fire", "water", "electric", "grass", "ice", "fighting", "poison", "ground",
+    "flying", "psychic", "bug", "rock", "ghost", "dragon", "dark", "steel", "fairy",
+]
+
+
+def _get_type_map() -> dict[str, list[str]]:
+    """
+    Mapa nome -> tipos (na ordem certa: primário, secundário) de todos os Pokémon.
+    Montado uma vez a partir dos 18 endpoints de tipo e guardado em cache,
+    pra a busca já devolver os tipos sem abrir o detalhe de cada Pokémon.
+    """
+    cache_key = "pokeapi:type_map"
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        return cached
+
+    slots: dict[str, list[tuple[int, str]]] = {}
+    for tipo in TIPOS:
+        data = _fetch_json(f"{POKEAPI_BASE_URL}/type/{tipo}")
+        for entry in data["pokemon"]:
+            slots.setdefault(entry["pokemon"]["name"], []).append((entry["slot"], tipo))
+
+    type_map = {nome: [t for _, t in sorted(lista)] for nome, lista in slots.items()}
+    _cache_set(cache_key, type_map, TTL_TYPE_OR_GEN)
+    return type_map
+
+
 def search_pokemon(
     nome: str | None = None,
     numero: int | None = None,
@@ -125,11 +154,18 @@ def search_pokemon(
     total = len(candidatos)
     pagina = candidatos[offset : offset + limit]
 
+    # Os tipos são um "extra" pros cards: se a PokéAPI falhar aqui, a busca segue sem eles
+    try:
+        type_map = _get_type_map()
+    except httpx.HTTPError:
+        type_map = {}
+
     resultados = [
         {
             "id": p["id"],
             "nome": p["nome"],
             "sprite_url": SPRITE_URL_TEMPLATE.format(id=p["id"]),
+            "tipos": type_map.get(p["nome"], []),
         }
         for p in pagina
     ]

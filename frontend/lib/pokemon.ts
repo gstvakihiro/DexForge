@@ -8,6 +8,7 @@ export interface PokemonSummary {
   id: number;
   nome: string;
   sprite_url: string;
+  tipos: string[];
 }
 
 export interface SearchResponse {
@@ -91,6 +92,56 @@ export const TYPE_COLORS: Record<string, string> = {
 };
 
 export const POKEMON_TYPES = Object.keys(TYPE_COLORS);
+
+/** Nome de cada tipo em português (a PokéAPI devolve em inglês). */
+export const TYPE_LABELS: Record<string, string> = {
+  normal: "Normal",
+  fire: "Fogo",
+  water: "Água",
+  electric: "Elétrico",
+  grass: "Planta",
+  ice: "Gelo",
+  fighting: "Lutador",
+  poison: "Venenoso",
+  ground: "Terrestre",
+  flying: "Voador",
+  psychic: "Psíquico",
+  bug: "Inseto",
+  rock: "Pedra",
+  ghost: "Fantasma",
+  dragon: "Dragão",
+  dark: "Sombrio",
+  steel: "Aço",
+  fairy: "Fada",
+};
+
+export function nomeDoTipo(tipo: string): string {
+  return TYPE_LABELS[tipo] ?? tipo;
+}
+
+export function corDoTipo(tipo: string | undefined): string {
+  return (tipo && TYPE_COLORS[tipo]) || "#8a8f8c";
+}
+
+/**
+ * Cor de texto legível sobre a cor do tipo: branco ou escuro, o que tiver
+ * mais contraste com o fundo.
+ */
+export function corDoTextoSobreTipo(tipo: string | undefined): string {
+  const hex = corDoTipo(tipo).slice(1);
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const luminancia = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  // Escolhe a cor de texto com maior contraste (critério do WCAG)
+  const contrasteBranco = 1.05 / (luminancia + 0.05);
+  const contrasteEscuro = (luminancia + 0.05) / (0.0134 + 0.05);
+  return contrasteEscuro >= contrasteBranco ? "#17201c" : "#ffffff";
+}
+
+/** "Nº 025" — formato de número usado em todo o site. */
+export function numeroDex(id: number): string {
+  return `Nº ${String(id).padStart(3, "0")}`;
+}
 
 export const GENERATIONS = [
   { value: "generation-i", label: "Geração I" },

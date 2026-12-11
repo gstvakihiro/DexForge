@@ -97,13 +97,13 @@ export default function PokemonPicker({
             if (primeiro) escolher(primeiro);
           }
         }}
-        className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-4 py-2.5 text-sm placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600 disabled:opacity-50"
+        className="w-full bg-white border-2 border-tinta/10 rounded-xl px-4 py-2.5 text-sm placeholder:text-tinta-suave/70 focus:outline-none focus-visible:border-lente disabled:opacity-50"
       />
       {mostrarLista && (
-        <ul className="absolute z-20 mt-1 w-full bg-neutral-900 border border-neutral-700 rounded-lg overflow-hidden shadow-xl max-h-80 overflow-y-auto">
-          {buscando && <li className="px-4 py-3 text-sm text-neutral-500">Buscando...</li>}
+        <ul className="absolute z-20 mt-1 w-full bg-white border-2 border-tinta/15 rounded-xl overflow-hidden shadow-xl max-h-80 overflow-y-auto">
+          {buscando && <li className="px-4 py-3 text-sm text-tinta-suave">Buscando...</li>}
           {atual && atual.itens.length === 0 && (
-            <li className="px-4 py-3 text-sm text-neutral-500">Nenhum Pokémon encontrado.</li>
+            <li className="px-4 py-3 text-sm text-tinta-suave">Nenhum Pokémon encontrado.</li>
           )}
           {atual?.itens.map((p) => {
             const bloqueado = desabilitados.includes(p.id);
@@ -113,15 +113,15 @@ export default function PokemonPicker({
                   type="button"
                   disabled={bloqueado}
                   onClick={() => escolher(p)}
-                  className="w-full flex items-center gap-3 px-3 py-2 text-left text-sm hover:bg-neutral-800 disabled:opacity-40 disabled:hover:bg-transparent"
+                  className="w-full flex items-center gap-3 px-3 py-2 text-left text-sm hover:bg-tela-funda disabled:opacity-40 disabled:hover:bg-transparent"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={p.sprite_url} alt="" className="w-8 h-8 object-contain" loading="lazy" />
-                  <span className="text-neutral-500 font-mono text-xs w-12">
+                  <span className="text-tinta-suave font-display text-xs w-12">
                     #{String(p.id).padStart(3, "0")}
                   </span>
                   <span className="capitalize">{p.nome}</span>
-                  {bloqueado && <span className="ml-auto text-xs text-neutral-500">já no time</span>}
+                  {bloqueado && <span className="ml-auto text-xs text-tinta-suave">já no time</span>}
                 </button>
               </li>
             );

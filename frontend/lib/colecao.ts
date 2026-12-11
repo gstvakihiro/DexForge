@@ -10,6 +10,7 @@ export interface Marcacao {
   favorito: boolean;
   capturado: boolean;
   sprite_url: string;
+  tipos: string[];
   updated_at: string | null;
 }
 

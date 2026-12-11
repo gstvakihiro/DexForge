@@ -21,23 +21,23 @@ function AuthCallbackContent() {
 
   if (hasError) {
     return (
-      <p className="text-red-400">
+      <p className="text-casco">
         Não recebemos os tokens esperados do servidor.
       </p>
     );
   }
 
-  return <p className="text-neutral-400">Finalizando login...</p>;
+  return <p className="text-tinta-suave">Finalizando login...</p>;
 }
 
 export default function AuthCallbackPage() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-neutral-950 text-white px-4">
+    <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
       <Suspense
-        fallback={<p className="text-neutral-400">Carregando...</p>}
+        fallback={<p className="text-tinta-suave">Carregando...</p>}
       >
         <AuthCallbackContent />
       </Suspense>
-    </main>
+    </div>
   );
 }

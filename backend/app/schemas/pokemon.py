@@ -11,6 +11,7 @@ class PokemonSummary(BaseModel):
     id: int
     nome: str
     sprite_url: str
+    tipos: list[str] = []
 
 
 class SearchResponse(BaseModel):

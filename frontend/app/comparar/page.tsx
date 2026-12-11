@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import PokemonPicker from "@/components/pokemon-picker";
+import TipoBadge from "@/components/ui/tipo-badge";
 import { getPokemonDetail, TYPE_COLORS, type PokemonDetail } from "@/lib/pokemon";
 import { formatarMultiplicador, melhorStab } from "@/lib/type-chart";
 
@@ -65,9 +66,9 @@ function Lado({
 }) {
   const { pokemon, carregando, erro } = info;
   return (
-    <div className="flex flex-col items-center gap-3 bg-neutral-900/60 border border-neutral-800 rounded-2xl p-5">
+    <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-tinta/10 bg-white p-3 sm:p-5">
       <div className="h-40 flex items-center justify-center">
-        {carregando && <div className="w-32 h-32 rounded-full bg-neutral-800 animate-pulse" />}
+        {carregando && <div className="w-32 h-32 rounded-full bg-tela-funda animate-pulse" />}
         {pokemon && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -77,32 +78,26 @@ function Lado({
           />
         )}
         {!pokemon && !carregando && (
-          <span className="text-5xl text-neutral-700">{erro ? "?" : "+"}</span>
+          <span className="text-5xl text-tinta/25">{erro ? "?" : "+"}</span>
         )}
       </div>
       {pokemon ? (
         <>
-          <Link href={`/pokemon/${pokemon.nome}`} className="text-xl font-bold capitalize hover:underline">
+          <Link href={`/pokemon/${pokemon.nome}`} className="font-display text-xl font-semibold capitalize hover:underline sm:text-2xl">
             {pokemon.nome}
           </Link>
           <div className="flex gap-2">
             {pokemon.tipos.map((t) => (
-              <span
-                key={t}
-                className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide"
-                style={{ backgroundColor: TYPE_COLORS[t] ?? "#888888" }}
-              >
-                {t}
-              </span>
+              <TipoBadge key={t} tipo={t} tamanho="p" />
             ))}
           </div>
         </>
       ) : (
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-tinta-suave">
           {erro ? "Pokémon não encontrado." : carregando ? "Carregando..." : `Escolha o ${rotulo}`}
         </p>
       )}
-      <PokemonPicker placeholder="Trocar Pokémon..." onSelect={(p) => onTrocar(p.nome)} />
+      <PokemonPicker placeholder="Trocar…" onSelect={(p) => onTrocar(p.nome)} />
     </div>
   );
 }
@@ -131,17 +126,14 @@ function Comparador() {
     <div className="max-w-4xl mx-auto">
       <header className="mb-8 flex items-end justify-between">
         <div>
-          <Link href="/pokemon" className="text-sm text-neutral-500 hover:text-neutral-300">
-            ← Pokédex
-          </Link>
-          <h1 className="text-3xl font-bold mt-2">
-            Comparador<span className="text-red-500">.</span>
+          <h1 className="mt-1 font-display text-4xl font-bold tracking-tight">
+            Comparador
           </h1>
         </div>
         {(nomeA || nomeB) && (
           <button
             onClick={() => atualizarUrl(nomeB, nomeA)}
-            className="text-sm bg-neutral-900 border border-neutral-800 hover:border-neutral-600 rounded-lg px-4 py-2"
+            className="text-sm bg-white border-2 border-tinta/10 hover:border-tinta rounded-xl px-4 py-2"
           >
             ⇄ Inverter
           </button>
@@ -156,18 +148,18 @@ function Comparador() {
       {ambos && (
         <>
           {/* Stats lado a lado */}
-          <section className="bg-neutral-900/60 border border-neutral-800 rounded-2xl p-6 mb-6">
-            <h2 className="text-lg font-semibold mb-5 text-center">Stats base</h2>
+          <section className="mb-6 rounded-2xl border-2 border-tinta/10 bg-white px-3 py-5 sm:p-6">
+            <h2 className="font-display text-xl font-semibold mb-5 text-center">Stats base</h2>
             <div className="flex flex-col gap-3">
               {Object.keys(STAT_LABELS).map((stat) => {
                 const va = pa.stats[stat] ?? 0;
                 const vb = pb.stats[stat] ?? 0;
                 return (
-                  <div key={stat} className="grid grid-cols-[2.5rem_1fr_6rem_1fr_2.5rem] items-center gap-3 text-sm">
-                    <span className={`font-mono text-right ${va > vb ? "font-bold text-white" : "text-neutral-500"}`}>
+                  <div key={stat} className="grid grid-cols-[2rem_1fr_4.75rem_1fr_2rem] sm:grid-cols-[2.5rem_1fr_6rem_1fr_2.5rem] items-center gap-2 text-sm sm:gap-3">
+                    <span className={`font-display text-right ${va > vb ? "font-bold text-tinta" : "text-tinta-suave"}`}>
                       {va}
                     </span>
-                    <div className="h-2.5 bg-white/5 rounded-full overflow-hidden flex justify-end">
+                    <div className="h-2.5 bg-tinta/5 rounded-full overflow-hidden flex justify-end">
                       <div
                         className="h-full rounded-full"
                         style={{
@@ -177,8 +169,8 @@ function Comparador() {
                         }}
                       />
                     </div>
-                    <span className="text-center text-neutral-400 text-xs">{STAT_LABELS[stat]}</span>
-                    <div className="h-2.5 bg-white/5 rounded-full overflow-hidden">
+                    <span className="text-center text-tinta-suave text-xs">{STAT_LABELS[stat]}</span>
+                    <div className="h-2.5 bg-tinta/5 rounded-full overflow-hidden">
                       <div
                         className="h-full rounded-full"
                         style={{
@@ -188,7 +180,7 @@ function Comparador() {
                         }}
                       />
                     </div>
-                    <span className={`font-mono ${vb > va ? "font-bold text-white" : "text-neutral-500"}`}>
+                    <span className={`font-display ${vb > va ? "font-bold text-tinta" : "text-tinta-suave"}`}>
                       {vb}
                     </span>
                   </div>
@@ -207,13 +199,13 @@ function Comparador() {
           {/* Medidas */}
           <section className="grid grid-cols-2 gap-4">
             {[pa, pb].map((p) => (
-              <div key={p.id} className="bg-neutral-900/60 border border-neutral-800 rounded-2xl p-4 flex justify-around text-sm">
+              <div key={p.id} className="bg-white border-2 border-tinta/10 rounded-2xl p-4 flex justify-around text-sm">
                 <div className="text-center">
-                  <div className="text-neutral-500 text-xs">Altura</div>
+                  <div className="text-tinta-suave text-xs">Altura</div>
                   <div className="font-semibold">{(p.altura / 10).toFixed(1)} m</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-neutral-500 text-xs">Peso</div>
+                  <div className="text-tinta-suave text-xs">Peso</div>
                   <div className="font-semibold">{(p.peso / 10).toFixed(1)} kg</div>
                 </div>
               </div>
@@ -229,12 +221,12 @@ function Total({ a, b }: { a: PokemonDetail; b: PokemonDetail }) {
   const ta = Object.values(a.stats).reduce((x, y) => x + y, 0);
   const tb = Object.values(b.stats).reduce((x, y) => x + y, 0);
   return (
-    <div className="grid grid-cols-[2.5rem_1fr_6rem_1fr_2.5rem] items-center gap-3 text-sm border-t border-neutral-800 pt-3 mt-1">
-      <span className={`font-mono text-right ${ta > tb ? "font-bold text-white" : "text-neutral-500"}`}>{ta}</span>
+    <div className="grid grid-cols-[2rem_1fr_4.75rem_1fr_2rem] sm:grid-cols-[2.5rem_1fr_6rem_1fr_2.5rem] items-center gap-2 text-sm sm:gap-3 border-t border-tinta/10 pt-3 mt-1">
+      <span className={`font-display text-right ${ta > tb ? "font-bold text-tinta" : "text-tinta-suave"}`}>{ta}</span>
       <span />
-      <span className="text-center text-neutral-300 text-xs font-semibold">Total</span>
+      <span className="text-center text-tinta text-xs font-semibold">Total</span>
       <span />
-      <span className={`font-mono ${tb > ta ? "font-bold text-white" : "text-neutral-500"}`}>{tb}</span>
+      <span className={`font-display ${tb > ta ? "font-bold text-tinta" : "text-tinta-suave"}`}>{tb}</span>
     </div>
   );
 }
@@ -250,27 +242,27 @@ function Matchup({ atacante, defensor }: { atacante: PokemonDetail; defensor: Po
           ? "não é muito efetivo"
           : "causa dano neutro";
   const cor =
-    mult >= 2 ? "text-emerald-400" : mult === 0 ? "text-neutral-500" : mult < 1 ? "text-red-400" : "text-neutral-300";
+    mult >= 2 ? "text-emerald-700" : mult === 0 ? "text-tinta-suave" : mult < 1 ? "text-casco" : "text-tinta";
 
   return (
-    <div className="bg-neutral-900/60 border border-neutral-800 rounded-2xl p-5">
-      <div className="text-xs text-neutral-500 mb-1">Atacando com o próprio tipo (STAB)</div>
+    <div className="bg-white border-2 border-tinta/10 rounded-2xl p-5">
+      <div className="text-xs text-tinta-suave mb-1">Atacando com o próprio tipo (STAB)</div>
       <p className="text-sm">
         <span className="capitalize font-semibold">{atacante.nome}</span> → {" "}
         <span className="capitalize font-semibold">{defensor.nome}</span>
       </p>
-      <p className={`text-2xl font-bold mt-2 ${cor}`}>{formatarMultiplicador(mult)}</p>
-      <p className="text-xs text-neutral-400">{descricao}</p>
+      <p className={`mt-2 font-display text-3xl font-bold ${cor}`}>{formatarMultiplicador(mult)}</p>
+      <p className="text-xs text-tinta-suave">{descricao}</p>
     </div>
   );
 }
 
 export default function CompararPage() {
   return (
-    <main className="min-h-screen bg-neutral-950 text-white px-4 py-10">
-      <Suspense fallback={<p className="text-neutral-500 text-center">Carregando...</p>}>
+    <div>
+      <Suspense fallback={<p className="text-tinta-suave text-center">Carregando...</p>}>
         <Comparador />
       </Suspense>
-    </main>
+    </div>
   );
 }

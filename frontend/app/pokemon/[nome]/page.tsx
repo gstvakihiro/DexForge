@@ -3,21 +3,33 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { getPokemonDetail, TYPE_COLORS, type PokemonDetail } from "@/lib/pokemon";
 import ColecaoButtons from "@/components/colecao-buttons";
+import BarraSegmentada from "@/components/ui/barra-segmentada";
+import TipoBadge from "@/components/ui/tipo-badge";
+import {
+  corDoTipo,
+  getPokemonDetail,
+  numeroDex,
+  POKEMON_TYPES,
+  type PokemonDetail,
+} from "@/lib/pokemon";
+import { efetividade, formatarMultiplicador } from "@/lib/type-chart";
 
 // Nomes amigáveis pros stats que a PokéAPI devolve em inglês
 const STAT_LABELS: Record<string, string> = {
   hp: "HP",
   attack: "Ataque",
   defense: "Defesa",
-  "special-attack": "Atq. Esp.",
-  "special-defense": "Def. Esp.",
+  "special-attack": "Atq. especial",
+  "special-defense": "Def. especial",
   speed: "Velocidade",
 };
 
 // Maior base stat possível na série (Blissey tem 255 de HP) — usado pra escalar as barras
 const MAX_STAT = 255;
+
+const SPRITE_URL = (id: number) =>
+  `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
 
 type Estado =
   | { chave: string; status: "ok"; pokemon: PokemonDetail }
@@ -28,8 +40,8 @@ export default function PokemonDetailPage() {
   const params = useParams<{ nome: string }>();
   const nome = decodeURIComponent(params.nome).toLowerCase();
 
-  // Mesmo padrão da página de busca: o resultado guarda a "chave" que o gerou,
-  // e o loading é derivado — sem setState síncrono dentro de useEffect.
+  // O resultado guarda a "chave" que o gerou, e o loading é derivado —
+  // sem setState síncrono dentro de useEffect.
   const [estado, setEstado] = useState<Estado | null>(null);
   const [tocando, setTocando] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -69,173 +81,255 @@ export default function PokemonDetailPage() {
 
   if (!atual) {
     return (
-      <main className="min-h-screen bg-neutral-950 text-white px-4 py-10">
-        <div className="max-w-4xl mx-auto animate-pulse">
-          <div className="h-4 w-24 bg-neutral-800 rounded mb-8" />
-          <div className="h-80 bg-neutral-900 border border-neutral-800 rounded-2xl" />
+      <div className="grid animate-pulse gap-8 lg:grid-cols-2" aria-label="Carregando">
+        <div className="aspect-square rounded-3xl bg-tela-funda" />
+        <div className="flex flex-col gap-4 pt-4">
+          <div className="h-5 w-20 rounded bg-tela-funda" />
+          <div className="h-12 w-64 rounded bg-tela-funda" />
+          <div className="h-40 rounded-2xl bg-tela-funda" />
         </div>
-      </main>
+      </div>
     );
   }
 
   if (atual.status !== "ok") {
     return (
-      <main className="min-h-screen bg-neutral-950 text-white flex flex-col items-center justify-center gap-4 px-4">
-        <p className="text-neutral-400 text-center">
-          {atual.status === "nao-encontrado"
-            ? `Não encontramos nenhum Pokémon chamado "${nome}".`
-            : "Não conseguimos carregar esse Pokémon agora. Tenta de novo em instantes."}
+      <div className="flex flex-col items-center gap-3 py-20 text-center">
+        <p className="font-display text-2xl font-semibold text-tinta">
+          {atual.status === "nao-encontrado" ? "Pokémon não encontrado" : "A ficha não carregou"}
         </p>
-        <Link href="/pokemon" className="text-sm text-red-400 hover:text-red-300">
-          ← Voltar pra Pokédex
+        <p className="max-w-sm text-tinta-suave">
+          {atual.status === "nao-encontrado"
+            ? `Não existe nenhum Pokémon chamado "${nome}". Confira a grafia ou busque na Pokédex.`
+            : "Confira sua conexão e recarregue a página."}
+        </p>
+        <Link href="/pokemon" className="mt-2 font-display font-semibold text-casco hover:underline">
+          Abrir a Pokédex
         </Link>
-      </main>
+      </div>
     );
   }
 
   const { pokemon } = atual;
-  const corPrincipal = TYPE_COLORS[pokemon.tipos[0]] ?? "#888888";
+  const cor = corDoTipo(pokemon.tipos[0]);
   const totalStats = Object.values(pokemon.stats).reduce((a, b) => a + b, 0);
-  const numero = `#${String(pokemon.id).padStart(3, "0")}`;
+  const linkNav =
+    "rounded-full px-3 py-1.5 text-tinta-suave hover:bg-tela-funda hover:text-tinta";
 
   return (
-    <main
-      className="min-h-screen text-white px-4 py-10"
-      // Tema dinâmico: um gradiente com a cor do tipo principal no topo
-      style={{
-        background: `radial-gradient(ellipse at top, ${corPrincipal}55 0%, #0a0a0a 60%)`,
-      }}
-    >
-      <div className="max-w-4xl mx-auto">
-        <nav className="flex items-center justify-between mb-8 text-sm">
-          <Link href="/pokemon" className="text-neutral-400 hover:text-white">
-            ← Pokédex
+    <article className="flex flex-col gap-8">
+      <nav aria-label="Navegar entre Pokémon" className="flex items-center justify-between font-display text-sm font-semibold">
+        {pokemon.id > 1 ? (
+          <Link href={`/pokemon/${pokemon.id - 1}`} className={linkNav}>
+            ‹ {numeroDex(pokemon.id - 1)}
           </Link>
-          <div className="flex gap-4">
-            {pokemon.id > 1 && (
-              <Link href={`/pokemon/${pokemon.id - 1}`} className="text-neutral-400 hover:text-white">
-                ‹ Anterior
-              </Link>
-            )}
-            <Link href={`/pokemon/${pokemon.id + 1}`} className="text-neutral-400 hover:text-white">
-              Próximo ›
-            </Link>
-          </div>
-        </nav>
+        ) : (
+          <span />
+        )}
+        <Link href="/pokemon" className={linkNav}>
+          Voltar à Pokédex
+        </Link>
+        <Link href={`/pokemon/${pokemon.id + 1}`} className={linkNav}>
+          {numeroDex(pokemon.id + 1)} ›
+        </Link>
+      </nav>
 
-        <section className="grid md:grid-cols-2 gap-8 items-center mb-10">
-          <div className="relative flex justify-center">
-            <div
-              className="absolute inset-8 rounded-full blur-3xl opacity-40"
-              style={{ backgroundColor: corPrincipal }}
-            />
+      <section className="grid items-start gap-8 lg:grid-cols-[1fr_1.05fr]">
+        {/* Visor com o artwork */}
+        <div className="rounded-3xl bg-moldura p-3">
+          <div
+            className="varredura relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl"
+            style={{ background: `radial-gradient(circle at 50% 42%, ${cor}cc, #1b2a30 74%)` }}
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={pokemon.artwork_url ?? pokemon.sprite_url}
               alt={pokemon.nome}
-              className="relative w-64 h-64 md:w-80 md:h-80 object-contain drop-shadow-2xl"
+              className="h-[84%] w-[84%] object-contain drop-shadow-[0_16px_22px_rgb(0_0_0/0.5)]"
             />
           </div>
+        </div>
 
+        {/* Ficha */}
+        <div className="flex flex-col gap-6">
           <div>
-            <span className="text-neutral-400 font-mono">{numero}</span>
-            <h1 className="text-4xl md:text-5xl font-bold capitalize mt-1 mb-4">{pokemon.nome}</h1>
-
-            <div className="flex gap-2 mb-6">
+            <p className="font-display text-lg font-semibold text-tinta-suave">{numeroDex(pokemon.id)}</p>
+            <h1 className="font-display text-5xl font-bold capitalize leading-none tracking-tight text-tinta sm:text-6xl">
+              {pokemon.nome}
+            </h1>
+            <div className="mt-4 flex gap-2">
               {pokemon.tipos.map((t) => (
-                <span
-                  key={t}
-                  className="px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide text-white"
-                  style={{ backgroundColor: TYPE_COLORS[t] ?? "#888888" }}
-                >
-                  {t}
-                </span>
+                <TipoBadge key={t} tipo={t} />
               ))}
             </div>
+          </div>
 
-            <dl className="grid grid-cols-2 gap-4 mb-6">
-              <div className="bg-black/30 border border-white/10 rounded-xl p-4">
-                <dt className="text-xs text-neutral-400">Altura</dt>
-                {/* A PokéAPI usa decímetros e hectogramas: dividimos por 10 */}
-                <dd className="text-lg font-semibold">{(pokemon.altura / 10).toFixed(1)} m</dd>
-              </div>
-              <div className="bg-black/30 border border-white/10 rounded-xl p-4">
-                <dt className="text-xs text-neutral-400">Peso</dt>
-                <dd className="text-lg font-semibold">{(pokemon.peso / 10).toFixed(1)} kg</dd>
-              </div>
-            </dl>
-
-            <div className="mb-4">
-              <ColecaoButtons pokemonId={pokemon.id} />
+          <dl className="grid grid-cols-2 gap-3">
+            <div className="rounded-2xl bg-white p-4 ring-1 ring-tinta/10">
+              <dt className="text-sm text-tinta-suave">Altura</dt>
+              {/* A PokéAPI usa decímetros e hectogramas: dividimos por 10 */}
+              <dd className="font-display text-2xl font-semibold">{(pokemon.altura / 10).toFixed(1)} m</dd>
             </div>
+            <div className="rounded-2xl bg-white p-4 ring-1 ring-tinta/10">
+              <dt className="text-sm text-tinta-suave">Peso</dt>
+              <dd className="font-display text-2xl font-semibold">{(pokemon.peso / 10).toFixed(1)} kg</dd>
+            </div>
+          </dl>
 
-            <div className="flex flex-wrap gap-2">
-              <Link
-                href={`/comparar?a=${pokemon.nome}`}
-                className="flex items-center gap-2 bg-black/30 border border-white/10 hover:border-white/30 rounded-lg px-4 py-2 text-sm transition-colors"
+          <ColecaoButtons pokemonId={pokemon.id} />
+
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/comparar?a=${pokemon.nome}`}
+              className="rounded-xl border-2 border-tinta/15 bg-white px-4 py-2.5 font-display text-sm font-semibold hover:border-tinta"
+            >
+              Comparar com outro
+            </Link>
+            {pokemon.cry_url && (
+              <button
+                onClick={() => tocarCry(pokemon.cry_url!)}
+                disabled={tocando}
+                className="rounded-xl border-2 border-tinta/15 bg-white px-4 py-2.5 font-display text-sm font-semibold hover:border-tinta disabled:opacity-60"
               >
-                ⚖️ Comparar
-              </Link>
-              {pokemon.cry_url && (
-                <button
-                  onClick={() => tocarCry(pokemon.cry_url!)}
-                  disabled={tocando}
-                  className="flex items-center gap-2 bg-black/30 border border-white/10 hover:border-white/30 disabled:opacity-60 rounded-lg px-4 py-2 text-sm transition-colors"
-                >
-                  {tocando ? "🔊 Tocando..." : "🔈 Ouvir o grito"}
-                </button>
-              )}
-            </div>
+                {tocando ? "Tocando o grito…" : "Ouvir o grito"}
+              </button>
+            )}
           </div>
-        </section>
+        </div>
+      </section>
 
-        <section className="bg-black/30 border border-white/10 rounded-2xl p-6 mb-6">
-          <div className="flex items-baseline justify-between mb-4">
-            <h2 className="text-lg font-semibold">Stats base</h2>
-            <span className="text-sm text-neutral-400">Total: {totalStats}</span>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <section className="rounded-3xl bg-white p-6 ring-1 ring-tinta/10">
+          <div className="mb-5 flex items-baseline justify-between">
+            <h2 className="font-display text-xl font-semibold">Stats base</h2>
+            <span className="text-sm text-tinta-suave">
+              Total <strong className="font-display text-base text-tinta">{totalStats}</strong>
+            </span>
           </div>
-          <div className="flex flex-col gap-3">
+          <dl className="flex flex-col gap-3.5">
             {Object.entries(pokemon.stats).map(([stat, valor]) => (
-              <div key={stat} className="grid grid-cols-[6rem_2.5rem_1fr] items-center gap-3 text-sm">
-                <span className="text-neutral-400">{STAT_LABELS[stat] ?? stat}</span>
-                <span className="font-mono text-right">{valor}</span>
-                <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${Math.min(100, (valor / MAX_STAT) * 100)}%`,
-                      backgroundColor: corPrincipal,
-                    }}
+              <div key={stat} className="grid grid-cols-[6.5rem_2.25rem_1fr] items-center gap-3 sm:grid-cols-[7.5rem_2.5rem_1fr]">
+                <dt className="text-sm text-tinta-suave">{STAT_LABELS[stat] ?? stat}</dt>
+                <dd className="text-right font-display font-semibold tabular-nums">{valor}</dd>
+                <dd>
+                  <BarraSegmentada
+                    valor={valor}
+                    maximo={MAX_STAT}
+                    cor={cor}
+                    rotulo={`${STAT_LABELS[stat] ?? stat}: ${valor}`}
                   />
-                </div>
+                </dd>
               </div>
             ))}
-          </div>
+          </dl>
         </section>
 
-        {pokemon.cadeia_evolucao.length > 1 && (
-          <section className="bg-black/30 border border-white/10 rounded-2xl p-6">
-            <h2 className="text-lg font-semibold mb-4">Cadeia de evolução</h2>
-            <div className="flex flex-wrap items-center gap-3">
-              {pokemon.cadeia_evolucao.map((evo, i) => (
-                <div key={evo} className="flex items-center gap-3">
-                  {i > 0 && <span className="text-neutral-500">→</span>}
-                  <Link
-                    href={`/pokemon/${evo}`}
-                    className={`capitalize px-4 py-2 rounded-lg border transition-colors ${
-                      evo === pokemon.nome
-                        ? "border-white/40 bg-white/10 font-semibold"
-                        : "border-white/10 hover:border-white/30"
-                    }`}
-                  >
-                    {evo}
-                  </Link>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+        <Fraquezas tipos={pokemon.tipos} />
       </div>
-    </main>
+
+      {pokemon.cadeia_evolucao.length > 1 && (
+        <Evolucao cadeia={pokemon.cadeia_evolucao} atual={pokemon.nome} />
+      )}
+    </article>
+  );
+}
+
+/** Como o Pokémon recebe cada tipo de ataque, agrupado por multiplicador. */
+function Fraquezas({ tipos }: { tipos: string[] }) {
+  const grupos = [
+    { titulo: "Muito fraco (4x)", filtro: (m: number) => m >= 4 },
+    { titulo: "Fraco (2x)", filtro: (m: number) => m === 2 },
+    { titulo: "Resiste (½x)", filtro: (m: number) => m === 0.5 },
+    { titulo: "Resiste muito (¼x)", filtro: (m: number) => m > 0 && m <= 0.25 },
+    { titulo: "Imune (0x)", filtro: (m: number) => m === 0 },
+  ];
+  const mults = POKEMON_TYPES.map((atk) => ({ atk, m: efetividade(atk, tipos) }));
+
+  return (
+    <section className="rounded-3xl bg-white p-6 ring-1 ring-tinta/10">
+      <h2 className="mb-1 font-display text-xl font-semibold">Fraquezas e resistências</h2>
+      <p className="mb-5 text-sm text-tinta-suave">Dano recebido de cada tipo de ataque</p>
+      <dl className="flex flex-col gap-4">
+        {grupos.map((g) => {
+          const lista = mults.filter((x) => g.filtro(x.m));
+          if (lista.length === 0) return null;
+          return (
+            <div key={g.titulo}>
+              <dt className="mb-2 text-sm font-medium text-tinta">{g.titulo}</dt>
+              <dd className="flex flex-wrap gap-1.5">
+                {lista.map((x) => (
+                  <span key={x.atk} title={`${formatarMultiplicador(x.m)} de dano`}>
+                    <TipoBadge tipo={x.atk} tamanho="p" />
+                  </span>
+                ))}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </section>
+  );
+}
+
+/** Cadeia de evolução com miniaturas (busca o número de cada um pra montar o sprite). */
+function Evolucao({ cadeia, atual }: { cadeia: string[]; atual: string }) {
+  const chave = cadeia.join(">");
+  const [ids, setIds] = useState<{ chave: string; mapa: Record<string, number> } | null>(null);
+
+  useEffect(() => {
+    let cancelado = false;
+    const nomes = chave.split(">");
+    Promise.all(nomes.map((n) => getPokemonDetail(n).catch(() => null))).then((detalhes) => {
+      if (cancelado) return;
+      const mapa: Record<string, number> = {};
+      detalhes.forEach((d) => {
+        if (d) mapa[d.nome] = d.id;
+      });
+      setIds({ chave, mapa });
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, [chave]);
+
+  const mapa = ids?.chave === chave ? ids.mapa : {};
+
+  return (
+    <section className="rounded-3xl bg-white p-6 ring-1 ring-tinta/10">
+      <h2 className="mb-5 font-display text-xl font-semibold">Evolução</h2>
+      <ol className="-mx-2 flex items-center gap-2 overflow-x-auto px-2 pb-1 sm:gap-4">
+        {cadeia.map((evo, i) => {
+          const id = mapa[evo];
+          const eAtual = evo === atual;
+          return (
+            <li key={evo} className="flex shrink-0 items-center gap-2 sm:gap-4">
+              {i > 0 && (
+                <span aria-hidden className="font-display text-xl text-tinta/30">
+                  ›
+                </span>
+              )}
+              <Link
+                href={`/pokemon/${evo}`}
+                aria-current={eAtual ? "page" : undefined}
+                className={`flex w-28 flex-col items-center gap-1 rounded-2xl p-3 transition-colors sm:w-32 ${
+                  eAtual ? "bg-tela ring-2 ring-tinta" : "hover:bg-tela"
+                }`}
+              >
+                <span className="flex size-20 items-center justify-center">
+                  {id ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={SPRITE_URL(id)} alt="" className="size-20 object-contain" loading="lazy" />
+                  ) : (
+                    <span className="size-14 rounded-full bg-tela-funda" />
+                  )}
+                </span>
+                {id && <span className="font-display text-xs text-tinta-suave">{numeroDex(id)}</span>}
+                <span className="font-display text-sm font-semibold capitalize">{evo}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }

@@ -49,46 +49,43 @@ export default function TimesPage() {
 
   if (!logado || estado?.status === "sessao-expirada") {
     return (
-      <main className="min-h-screen bg-neutral-950 text-white flex flex-col items-center justify-center gap-4 px-4">
-        <p className="text-neutral-400 text-center">Entre com sua conta pra montar e salvar seus times.</p>
+      <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
+        <p className="text-tinta-suave text-center">Entre com sua conta pra montar e salvar seus times.</p>
         <a
           href={getGoogleLoginUrl()}
-          className="bg-white text-neutral-900 font-medium px-6 py-3 rounded-lg hover:bg-neutral-200 transition-colors"
+          className="bg-casco text-white font-display font-semibold px-6 py-3 rounded-xl shadow-[0_4px_0_0_var(--color-casco-escuro)] transition-colors"
         >
           Entrar com Google
         </a>
-        <Link href="/pokemon" className="text-sm text-neutral-500 hover:text-neutral-300">
-          ← Voltar pra Pokédex
+        <Link href="/pokemon" className="text-sm text-tinta-suave hover:text-tinta">
+          Abrir a Pokédex
         </Link>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-neutral-950 text-white px-4 py-10">
+    <div>
       <div className="max-w-5xl mx-auto">
         <header className="mb-8 flex items-end justify-between gap-4">
           <div>
-            <Link href="/pokemon" className="text-sm text-neutral-500 hover:text-neutral-300">
-              ← Pokédex
-            </Link>
-            <h1 className="text-3xl font-bold mt-2">
-              Meus times<span className="text-red-500">.</span>
+            <h1 className="mt-1 font-display text-4xl font-bold tracking-tight">
+              Meus times
             </h1>
           </div>
           <button
             onClick={novoTime}
             disabled={criando}
-            className="bg-red-500 hover:bg-red-600 disabled:opacity-60 text-white font-medium px-5 py-2.5 rounded-lg transition-colors text-sm"
+            className="bg-casco shadow-[0_4px_0_0_var(--color-casco-escuro)] active:translate-y-1 active:shadow-none disabled:opacity-60 text-white font-display font-semibold px-5 py-2.5 rounded-xl transition-colors text-sm"
           >
             {criando ? "Criando..." : "+ Novo time"}
           </button>
         </header>
 
-        {erroCriar && <p className="text-red-400 text-sm mb-4">{erroCriar}</p>}
+        {erroCriar && <p className="text-casco text-sm mb-4">{erroCriar}</p>}
 
         {estado?.status === "erro" && (
-          <p className="text-red-400 text-sm text-center py-8">
+          <p className="text-casco text-sm text-center py-8">
             Não conseguimos carregar seus times agora. Tenta de novo em instantes.
           </p>
         )}
@@ -96,15 +93,15 @@ export default function TimesPage() {
         {!estado && (
           <div className="grid sm:grid-cols-2 gap-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-36 bg-neutral-900 border border-neutral-800 rounded-2xl animate-pulse" />
+              <div key={i} className="h-36 bg-white border-2 border-tinta/10 rounded-2xl animate-pulse" />
             ))}
           </div>
         )}
 
         {estado?.status === "ok" && estado.times.length === 0 && (
           <div className="text-center py-16">
-            <p className="text-neutral-400 mb-2">Você ainda não montou nenhum time.</p>
-            <p className="text-neutral-600 text-sm">
+            <p className="text-tinta-suave mb-2">Você ainda não montou nenhum time.</p>
+            <p className="text-tinta-suave/70 text-sm">
               Crie um time com até {TAMANHO_MAXIMO_TIME} Pokémon e veja as fraquezas e a cobertura dele.
             </p>
           </div>
@@ -116,11 +113,11 @@ export default function TimesPage() {
               <Link
                 key={time.id}
                 href={`/times/${time.id}`}
-                className="bg-neutral-900 border border-neutral-800 hover:border-neutral-600 rounded-2xl p-5 transition-colors"
+                className="bg-white border-2 border-tinta/10 hover:border-tinta rounded-2xl p-5 transition-colors"
               >
                 <div className="flex items-baseline justify-between mb-4">
-                  <h2 className="font-semibold">{time.nome}</h2>
-                  <span className="text-xs text-neutral-500">
+                  <h2 className="font-display text-lg font-semibold">{time.nome}</h2>
+                  <span className="text-xs text-tinta-suave">
                     {time.membros.length}/{TAMANHO_MAXIMO_TIME}
                   </span>
                 </div>
@@ -130,7 +127,7 @@ export default function TimesPage() {
                     return (
                       <div
                         key={i}
-                        className="aspect-square rounded-lg bg-neutral-800/60 flex items-center justify-center"
+                        className="aspect-square rounded-xl bg-tela flex items-center justify-center"
                       >
                         {m && (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -145,6 +142,6 @@ export default function TimesPage() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }

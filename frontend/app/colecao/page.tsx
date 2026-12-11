@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import PokemonCard from "@/components/pokemon-card";
+import BarraSegmentada from "@/components/ui/barra-segmentada";
 import { getGoogleLoginUrl } from "@/lib/auth";
 import { useLogado } from "@/lib/use-logado";
 import {
@@ -13,8 +15,8 @@ import {
 
 const ABAS: { valor: FiltroColecao; label: string }[] = [
   { valor: "todos", label: "Tudo" },
-  { valor: "favoritos", label: "❤️ Favoritos" },
-  { valor: "capturados", label: "✅ Capturados" },
+  { valor: "favoritos", label: "Favoritos" },
+  { valor: "capturados", label: "Capturados" },
 ];
 
 type Estado =
@@ -46,18 +48,18 @@ export default function ColecaoPage() {
 
   if (!logado || atual?.status === "sessao-expirada") {
     return (
-      <main className="min-h-screen bg-neutral-950 text-white flex flex-col items-center justify-center gap-4 px-4">
-        <p className="text-neutral-400 text-center">Entre com sua conta pra ver sua coleção.</p>
+      <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
+        <p className="text-tinta-suave text-center">Entre com sua conta pra ver sua coleção.</p>
         <a
           href={getGoogleLoginUrl()}
-          className="bg-white text-neutral-900 font-medium px-6 py-3 rounded-lg hover:bg-neutral-200 transition-colors"
+          className="bg-casco text-white font-display font-semibold px-6 py-3 rounded-xl shadow-[0_4px_0_0_var(--color-casco-escuro)] transition-colors"
         >
           Entrar com Google
         </a>
-        <Link href="/pokemon" className="text-sm text-neutral-500 hover:text-neutral-300">
-          ← Voltar pra Pokédex
+        <Link href="/pokemon" className="text-sm text-tinta-suave hover:text-tinta">
+          Abrir a Pokédex
         </Link>
-      </main>
+      </div>
     );
   }
 
@@ -66,35 +68,46 @@ export default function ColecaoPage() {
   const progresso = resumo ? (resumo.total_capturados / resumo.total_pokemon) * 100 : 0;
 
   return (
-    <main className="min-h-screen bg-neutral-950 text-white px-4 py-10">
+    <div>
       <div className="max-w-5xl mx-auto">
         <header className="mb-8">
-          <Link href="/pokemon" className="text-sm text-neutral-500 hover:text-neutral-300">
-            ← Pokédex
-          </Link>
-          <h1 className="text-3xl font-bold mt-2">
-            Minha coleção<span className="text-red-500">.</span>
+          <h1 className="mt-1 font-display text-4xl font-bold tracking-tight">
+            Minha coleção
           </h1>
         </header>
 
-        {/* Progresso da Pokédex */}
-        <section className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 mb-8">
-          <div className="flex items-baseline justify-between mb-3">
-            <span className="text-sm text-neutral-400">Progresso da Pokédex Nacional</span>
-            <span className="text-sm font-mono">
-              {resumo ? `${resumo.total_capturados} / ${resumo.total_pokemon}` : "—"}
-            </span>
+        {/* Progresso da Pokédex: o "medidor" do aparelho */}
+        <section className="mb-8 rounded-3xl bg-moldura p-5 text-white sm:p-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-sm text-white/60">Pokédex Nacional</p>
+              <p className="font-display text-4xl font-bold tabular-nums">
+                {resumo ? resumo.total_capturados : "—"}
+                <span className="text-xl text-white/50"> de {resumo?.total_pokemon ?? 1025}</span>
+              </p>
+            </div>
+            <dl className="flex gap-6 text-sm">
+              <div>
+                <dt className="text-white/60">Favoritos</dt>
+                <dd className="font-display text-xl font-semibold">{resumo?.total_favoritos ?? "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-white/60">Completo</dt>
+                <dd className="font-display text-xl font-semibold">
+                  {resumo ? `${progresso.toFixed(1)}%` : "—"}
+                </dd>
+              </div>
+            </dl>
           </div>
-          <div className="h-3 bg-neutral-800 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-emerald-500 rounded-full transition-all"
-              style={{ width: `${progresso}%` }}
+          <div className="mt-5">
+            <BarraSegmentada
+              valor={resumo?.total_capturados ?? 0}
+              maximo={resumo?.total_pokemon ?? 1025}
+              segmentos={40}
+              cor="var(--color-led-verde)"
+              rotulo="Progresso da Pokédex Nacional"
+              trilho="bg-white/10"
             />
-          </div>
-          <div className="flex gap-6 mt-4 text-sm text-neutral-400">
-            <span>✅ {resumo?.total_capturados ?? "—"} capturados</span>
-            <span>❤️ {resumo?.total_favoritos ?? "—"} favoritos</span>
-            {resumo && <span>{progresso.toFixed(1)}% completo</span>}
           </div>
         </section>
 
@@ -104,10 +117,10 @@ export default function ColecaoPage() {
             <button
               key={aba.valor}
               onClick={() => setFiltro(aba.valor)}
-              className={`rounded-lg px-4 py-2 text-sm border transition-colors ${
+              className={`rounded-xl px-4 py-2 text-sm border transition-colors ${
                 filtro === aba.valor
-                  ? "bg-white text-neutral-900 border-white font-medium"
-                  : "bg-neutral-900 border-neutral-800 hover:border-neutral-600"
+                  ? "bg-tinta text-white border-tinta font-display font-semibold"
+                  : "bg-white border-tinta/10 hover:border-tinta"
               }`}
             >
               {aba.label}
@@ -116,7 +129,7 @@ export default function ColecaoPage() {
         </div>
 
         {atual?.status === "erro" && (
-          <p className="text-red-400 text-sm text-center py-8">
+          <p className="text-casco text-sm text-center py-8">
             Não conseguimos carregar sua coleção agora. Tenta de novo em instantes.
           </p>
         )}
@@ -126,7 +139,7 @@ export default function ColecaoPage() {
             {Array.from({ length: 8 }).map((_, i) => (
               <div
                 key={i}
-                className="bg-neutral-900 border border-neutral-800 rounded-xl h-40 animate-pulse"
+                className="aspect-[4/5] animate-pulse rounded-2xl bg-tela-funda"
               />
             ))}
           </div>
@@ -134,45 +147,41 @@ export default function ColecaoPage() {
 
         {atual?.status === "ok" && itens.length === 0 && (
           <div className="text-center py-12">
-            <p className="text-neutral-500 mb-4">
+            <p className="text-tinta-suave mb-4">
               {filtro === "favoritos"
                 ? "Você ainda não favoritou nenhum Pokémon."
                 : filtro === "capturados"
                   ? "Nenhum Pokémon capturado ainda."
                   : "Sua coleção está vazia."}
             </p>
-            <Link href="/pokemon" className="text-sm text-red-400 hover:text-red-300">
-              Explorar a Pokédex →
+            <Link href="/pokemon" className="text-sm text-casco hover:underline">
+              Explorar a Pokédex
             </Link>
           </div>
         )}
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
           {itens.map((p) => (
-            <Link
+            <PokemonCard
               key={p.pokemon_id}
-              href={`/pokemon/${p.pokemon_nome}`}
-              className="group relative bg-neutral-900 border border-neutral-800 rounded-xl p-4 flex flex-col items-center gap-2 hover:border-neutral-600 transition-colors"
-            >
-              <div className="absolute top-2 right-2 flex gap-1 text-xs">
-                {p.favorito && <span title="Favorito">❤️</span>}
-                {p.capturado && <span title="Capturado">✅</span>}
-              </div>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={p.sprite_url}
-                alt={p.pokemon_nome}
-                className="w-20 h-20 object-contain group-hover:scale-110 transition-transform"
-                loading="lazy"
-              />
-              <span className="text-xs text-neutral-500">
-                #{String(p.pokemon_id).padStart(3, "0")}
-              </span>
-              <span className="text-sm font-medium capitalize">{p.pokemon_nome}</span>
-            </Link>
+              id={p.pokemon_id}
+              nome={p.pokemon_nome}
+              spriteUrl={p.sprite_url}
+              tipos={p.tipos}
+              marcadores={
+                <span className="flex gap-1 font-display text-xs font-semibold">
+                  {p.favorito && (
+                    <span className="rounded-full bg-casco px-2 py-0.5 text-white" title="Favorito">♥</span>
+                  )}
+                  {p.capturado && (
+                    <span className="rounded-full bg-tinta px-2 py-0.5 text-white" title="Capturado">●</span>
+                  )}
+                </span>
+              }
+            />
           ))}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

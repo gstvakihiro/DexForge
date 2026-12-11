@@ -46,13 +46,13 @@ export default function ConquistaToaster() {
         <Link
           key={chave}
           href="/dashboard#conquistas"
-          className="flex items-center gap-3 bg-neutral-900 border border-amber-400/50 shadow-2xl shadow-amber-500/10 rounded-xl px-4 py-3 text-white animate-[aparecer_0.3s_ease-out]"
+          className="flex items-center gap-3 rounded-2xl bg-moldura px-4 py-3 text-white shadow-[0_6px_0_0_#000] ring-2 ring-led-amarelo animate-[aparecer_0.3s_ease-out]"
         >
           <span className="text-3xl">{conquista.emoji}</span>
           <span>
-            <span className="block text-[11px] uppercase tracking-wider text-amber-300">Conquista desbloqueada!</span>
-            <span className="block font-semibold text-sm">{conquista.titulo}</span>
-            <span className="block text-xs text-neutral-400">{conquista.descricao}</span>
+            <span className="block text-xs text-led-amarelo">Conquista desbloqueada</span>
+            <span className="block font-display font-semibold">{conquista.titulo}</span>
+            <span className="block text-xs text-white/60">{conquista.descricao}</span>
           </span>
         </Link>
       ))}

@@ -43,12 +43,12 @@ export default function ColecaoButtons({ pokemonId }: Props) {
 
   if (!logado || sessaoExpirada) {
     return (
-      <a
-        href={getGoogleLoginUrl()}
-        className="inline-flex items-center gap-2 text-sm text-neutral-300 hover:text-white underline underline-offset-4"
-      >
-        Entre com Google pra favoritar e montar sua coleção
-      </a>
+      <p className="rounded-2xl bg-tela-funda px-4 py-3 text-sm text-tinta-suave">
+        <a href={getGoogleLoginUrl()} className="font-semibold text-casco underline-offset-2 hover:underline">
+          Entre com Google
+        </a>{" "}
+        pra favoritar e marcar como capturado.
+      </p>
     );
   }
 
@@ -72,7 +72,7 @@ export default function ColecaoButtons({ pokemonId }: Props) {
   }
 
   const base =
-    "flex items-center gap-2 rounded-lg px-4 py-2 text-sm border transition-colors disabled:opacity-50";
+    "inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-display text-sm font-semibold transition-colors disabled:opacity-50";
 
   return (
     <div className="flex flex-col gap-2">
@@ -83,11 +83,12 @@ export default function ColecaoButtons({ pokemonId }: Props) {
           aria-pressed={atual?.favorito ?? false}
           className={`${base} ${
             atual?.favorito
-              ? "bg-red-500/20 border-red-400/60 text-red-200"
-              : "bg-black/30 border-white/10 hover:border-white/30"
+              ? "bg-casco text-white shadow-[0_4px_0_0_var(--color-casco-escuro)]"
+              : "border-2 border-tinta/15 bg-white text-tinta hover:border-tinta"
           }`}
         >
-          {atual?.favorito ? "❤️ Favorito" : "🤍 Favoritar"}
+          <span aria-hidden>{atual?.favorito ? "♥" : "♡"}</span>
+          {atual?.favorito ? "Favorito" : "Favoritar"}
         </button>
         <button
           onClick={() => alternar("capturado")}
@@ -95,14 +96,15 @@ export default function ColecaoButtons({ pokemonId }: Props) {
           aria-pressed={atual?.capturado ?? false}
           className={`${base} ${
             atual?.capturado
-              ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-200"
-              : "bg-black/30 border-white/10 hover:border-white/30"
+              ? "bg-tinta text-white shadow-[0_4px_0_0_#000]"
+              : "border-2 border-tinta/15 bg-white text-tinta hover:border-tinta"
           }`}
         >
-          {atual?.capturado ? "✅ Capturado" : "⚪ Marcar como capturado"}
+          <span aria-hidden>{atual?.capturado ? "●" : "○"}</span>
+          {atual?.capturado ? "Capturado" : "Marcar como capturado"}
         </button>
       </div>
-      {erro && <span className="text-xs text-red-400">Não deu pra salvar agora. Tenta de novo.</span>}
+      {erro && <span className="text-sm text-casco">Não foi possível salvar. Tente de novo.</span>}
     </div>
   );
 }

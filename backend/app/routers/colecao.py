@@ -34,6 +34,7 @@ def _to_out(item: UserPokemon) -> MarcacaoOut:
         favorito=item.favorito,
         capturado=item.capturado,
         sprite_url=pokeapi.SPRITE_URL_TEMPLATE.format(id=item.pokemon_id),
+        tipos=item.tipos or [],
         updated_at=item.updated_at,
     )
 

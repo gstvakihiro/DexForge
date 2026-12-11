@@ -1,17 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import PokemonCard from "@/components/pokemon-card";
+import RandomPokemonButton from "@/components/random-pokemon-button";
 import {
   searchPokemon,
   POKEMON_TYPES,
   GENERATIONS,
+  nomeDoTipo,
   type PokemonSummary,
 } from "@/lib/pokemon";
-import RandomPokemonButton from "@/components/random-pokemon-button";
 
-const PAGE_SIZE = 20;
-const MENSAGEM_ERRO = "Não conseguimos buscar os Pokémon agora. Tenta de novo em instantes.";
+const PAGE_SIZE = 24;
+const MENSAGEM_ERRO = "A busca falhou. Confira sua conexão e tente de novo.";
 
 interface Pagina {
   chave: string;
@@ -19,9 +21,14 @@ interface Pagina {
   total: number;
 }
 
-export default function PokedexPage() {
-  const [nomeInput, setNomeInput] = useState("");
-  const [nomeDebounced, setNomeDebounced] = useState("");
+const campo =
+  "rounded-xl border-2 border-tinta/15 bg-white px-4 py-2.5 text-[15px] text-tinta focus:outline-none focus-visible:border-lente";
+
+function Pokedex() {
+  // A home manda o termo pela URL (/pokemon?nome=pika)
+  const nomeInicial = useSearchParams().get("nome") ?? "";
+  const [nomeInput, setNomeInput] = useState(nomeInicial);
+  const [nomeDebounced, setNomeDebounced] = useState(nomeInicial);
   const [tipo, setTipo] = useState("");
   const [geracao, setGeracao] = useState("");
 
@@ -107,121 +114,90 @@ export default function PokedexPage() {
   const temMais = resultados.length < total;
 
   return (
-    <main className="min-h-screen bg-neutral-950 text-white px-4 py-10">
-      <div className="max-w-5xl mx-auto">
-        <header className="mb-8">
-          <div className="flex items-center justify-between">
-            <Link href="/" className="text-sm text-neutral-500 hover:text-neutral-300">
-              ← Voltar
-            </Link>
-            <nav className="flex gap-4 text-sm text-neutral-400">
-              <Link href="/comparar" className="hover:text-white">Comparar</Link>
-              <Link href="/times" className="hover:text-white">Times</Link>
-              <Link href="/colecao" className="hover:text-white">Minha coleção</Link>
-            </nav>
-          </div>
-          <div className="flex items-end justify-between gap-4 mt-2">
-            <h1 className="text-3xl font-bold">
-              Pokédex<span className="text-red-500">.</span>
-            </h1>
-            <RandomPokemonButton />
-          </div>
-        </header>
-
-        {/* Filtros */}
-        <div className="flex flex-col sm:flex-row gap-3 mb-8">
-          <input
-            type="text"
-            placeholder="Buscar por nome..."
-            value={nomeInput}
-            onChange={(e) => handleNomeChange(e.target.value)}
-            className="flex-1 bg-neutral-900 border border-neutral-800 rounded-lg px-4 py-2.5 text-sm placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600"
-          />
-          <select
-            value={tipo}
-            onChange={(e) => setTipo(e.target.value)}
-            className="bg-neutral-900 border border-neutral-800 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-neutral-600"
-          >
-            <option value="">Todos os tipos</option>
-            {POKEMON_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-          <select
-            value={geracao}
-            onChange={(e) => setGeracao(e.target.value)}
-            className="bg-neutral-900 border border-neutral-800 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-neutral-600"
-          >
-            <option value="">Todas as gerações</option>
-            {GENERATIONS.map((g) => (
-              <option key={g.value} value={g.value}>
-                {g.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Erro */}
-        {erroAtual && (
-          <p className="text-red-400 text-sm mb-6 text-center">{erroAtual}</p>
-        )}
-
-        {/* Estado vazio */}
-        {!loading && !erroAtual && resultados.length === 0 && (
-          <p className="text-neutral-500 text-center py-12">
-            Nenhum Pokémon encontrado com esses filtros.
+    <div>
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-4xl font-bold tracking-tight text-tinta">Pokédex</h1>
+          <p className="mt-1 text-tinta-suave" aria-live="polite">
+            {paginaAtual
+              ? `${total} Pokémon ${nomeDebounced || tipo || geracao ? "encontrados" : "registrados"}`
+              : "Carregando registros…"}
           </p>
-        )}
-
-        {/* Grid de resultados */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-          {resultados.map((pokemon) => (
-            <Link
-              key={pokemon.id}
-              href={`/pokemon/${pokemon.nome}`}
-              className="group bg-neutral-900 border border-neutral-800 rounded-xl p-4 flex flex-col items-center gap-2 hover:border-neutral-600 transition-colors"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={pokemon.sprite_url}
-                alt={pokemon.nome}
-                className="w-20 h-20 object-contain group-hover:scale-110 transition-transform"
-                loading="lazy"
-              />
-              <span className="text-xs text-neutral-500">
-                #{String(pokemon.id).padStart(3, "0")}
-              </span>
-              <span className="text-sm font-medium capitalize">{pokemon.nome}</span>
-            </Link>
-          ))}
         </div>
+        <RandomPokemonButton />
+      </header>
 
-        {/* Loading skeleton */}
-        {loading && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mt-4">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div
-                key={i}
-                className="bg-neutral-900 border border-neutral-800 rounded-xl p-4 h-36 animate-pulse"
-              />
-            ))}
-          </div>
-        )}
-
-        {/* Carregar mais */}
-        {!loading && temMais && (
-          <div className="flex justify-center mt-8">
-            <button
-              onClick={carregarMais}
-              className="bg-neutral-900 border border-neutral-800 hover:border-neutral-600 rounded-lg px-6 py-2.5 text-sm transition-colors"
-            >
-              Carregar mais
-            </button>
-          </div>
-        )}
+      <div className="mb-8 grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+        <label className="sr-only" htmlFor="filtro-nome">Buscar por nome</label>
+        <input
+          id="filtro-nome"
+          type="search"
+          placeholder="Buscar por nome"
+          value={nomeInput}
+          onChange={(e) => handleNomeChange(e.target.value)}
+          className={`${campo} placeholder:text-tinta-suave/70`}
+        />
+        <label className="sr-only" htmlFor="filtro-tipo">Tipo</label>
+        <select id="filtro-tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} className={campo}>
+          <option value="">Todos os tipos</option>
+          {POKEMON_TYPES.map((t) => (
+            <option key={t} value={t}>
+              {nomeDoTipo(t)}
+            </option>
+          ))}
+        </select>
+        <label className="sr-only" htmlFor="filtro-geracao">Geração</label>
+        <select id="filtro-geracao" value={geracao} onChange={(e) => setGeracao(e.target.value)} className={campo}>
+          <option value="">Todas as gerações</option>
+          {GENERATIONS.map((g) => (
+            <option key={g.value} value={g.value}>
+              {g.label}
+            </option>
+          ))}
+        </select>
       </div>
-    </main>
+
+      {erroAtual && (
+        <p role="alert" className="mb-6 rounded-xl bg-casco/10 px-4 py-3 text-center text-sm text-casco">
+          {erroAtual}
+        </p>
+      )}
+
+      {!loading && !erroAtual && resultados.length === 0 && (
+        <div className="py-16 text-center">
+          <p className="font-display text-xl font-semibold text-tinta">Nenhum Pokémon com esses filtros</p>
+          <p className="mt-1 text-sm text-tinta-suave">Tente outro nome ou limpe o tipo e a geração.</p>
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+        {resultados.map((p) => (
+          <PokemonCard key={p.id} id={p.id} nome={p.nome} spriteUrl={p.sprite_url} tipos={p.tipos} />
+        ))}
+        {loading &&
+          Array.from({ length: 8 }).map((_, i) => (
+            <div key={`esqueleto-${i}`} className="aspect-[4/5] animate-pulse rounded-2xl bg-tela-funda" />
+          ))}
+      </div>
+
+      {!loading && temMais && (
+        <div className="mt-10 flex justify-center">
+          <button
+            onClick={carregarMais}
+            className="rounded-xl bg-tinta px-6 py-3 font-display font-semibold text-white shadow-[0_4px_0_0_#000] transition-transform active:translate-y-1 active:shadow-none"
+          >
+            Mostrar mais {Math.min(PAGE_SIZE, total - resultados.length)}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function PokedexPage() {
+  return (
+    <Suspense fallback={null}>
+      <Pokedex />
+    </Suspense>
   );
 }

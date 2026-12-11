@@ -60,39 +60,39 @@ export default function EditarTimePage() {
 
   if (!logado || atual?.status === "sessao-expirada") {
     return (
-      <main className="min-h-screen bg-neutral-950 text-white flex flex-col items-center justify-center gap-4 px-4">
-        <p className="text-neutral-400">Entre com sua conta pra editar seus times.</p>
-        <a href={getGoogleLoginUrl()} className="bg-white text-neutral-900 font-medium px-6 py-3 rounded-lg">
+      <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
+        <p className="text-tinta-suave">Entre com sua conta pra editar seus times.</p>
+        <a href={getGoogleLoginUrl()} className="bg-casco text-white font-display font-semibold px-6 py-3 rounded-xl shadow-[0_4px_0_0_var(--color-casco-escuro)]">
           Entrar com Google
         </a>
-      </main>
+      </div>
     );
   }
 
   if (!atual) {
     return (
-      <main className="min-h-screen bg-neutral-950 text-white px-4 py-10">
+      <div>
         <div className="max-w-5xl mx-auto animate-pulse">
-          <div className="h-4 w-24 bg-neutral-800 rounded mb-6" />
-          <div className="h-10 w-64 bg-neutral-800 rounded mb-8" />
-          <div className="h-40 bg-neutral-900 border border-neutral-800 rounded-2xl" />
+          <div className="h-4 w-24 bg-tela-funda rounded mb-6" />
+          <div className="h-10 w-64 bg-tela-funda rounded mb-8" />
+          <div className="h-40 bg-white border-2 border-tinta/10 rounded-2xl" />
         </div>
-      </main>
+      </div>
     );
   }
 
   if (atual.status !== "ok") {
     return (
-      <main className="min-h-screen bg-neutral-950 text-white flex flex-col items-center justify-center gap-4 px-4">
-        <p className="text-neutral-400">
+      <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
+        <p className="text-tinta-suave">
           {atual.status === "nao-encontrado"
             ? "Esse time não existe (ou não é seu)."
             : "Não conseguimos carregar o time agora. Tenta de novo em instantes."}
         </p>
-        <Link href="/times" className="text-sm text-red-400 hover:text-red-300">
-          ← Meus times
+        <Link href="/times" className="text-sm text-casco hover:underline">
+          ‹ Meus times
         </Link>
-      </main>
+      </div>
     );
   }
 
@@ -142,11 +142,11 @@ export default function EditarTimePage() {
   }
 
   return (
-    <main className="min-h-screen bg-neutral-950 text-white px-4 py-10">
+    <div>
       <div className="max-w-5xl mx-auto">
         <header className="mb-8">
-          <Link href="/times" className="text-sm text-neutral-500 hover:text-neutral-300">
-            ← Meus times
+          <Link href="/times" className="text-sm text-tinta-suave hover:text-tinta">
+            ‹ Meus times
           </Link>
           <div className="flex flex-wrap items-center justify-between gap-4 mt-2">
             <input
@@ -159,21 +159,21 @@ export default function EditarTimePage() {
               }}
               maxLength={60}
               aria-label="Nome do time"
-              className="text-3xl font-bold bg-transparent border-b border-transparent hover:border-neutral-700 focus:border-neutral-500 focus:outline-none min-w-0 flex-1"
+              className="basis-full sm:basis-auto font-display text-4xl font-bold tracking-tight bg-transparent border-b border-transparent hover:border-tinta/15 focus-visible:border-lente focus:outline-none min-w-0 flex-1"
             />
             <div className="flex items-center gap-3 text-sm">
-              <span className="text-neutral-500">{salvando ? "Salvando..." : "✓ Salvo"}</span>
+              <span className="text-tinta-suave">{salvando ? "Salvando..." : "✓ Salvo"}</span>
               {confirmandoExclusao ? (
                 <>
-                  <button onClick={excluir} className="text-red-400 hover:text-red-300 font-medium">
+                  <button onClick={excluir} className="text-casco hover:underline font-medium">
                     Confirmar exclusão
                   </button>
-                  <button onClick={() => setConfirmandoExclusao(false)} className="text-neutral-500 hover:text-neutral-300">
+                  <button onClick={() => setConfirmandoExclusao(false)} className="text-tinta-suave hover:text-tinta">
                     Cancelar
                   </button>
                 </>
               ) : (
-                <button onClick={() => setConfirmandoExclusao(true)} className="text-neutral-500 hover:text-red-400">
+                <button onClick={() => setConfirmandoExclusao(true)} className="text-tinta-suave hover:text-casco">
                   Apagar time
                 </button>
               )}
@@ -181,10 +181,10 @@ export default function EditarTimePage() {
           </div>
         </header>
 
-        {erroAcao && <p className="text-red-400 text-sm mb-4">{erroAcao}</p>}
+        {erroAcao && <p className="text-casco text-sm mb-4">{erroAcao}</p>}
 
         {/* Slots do time */}
-        <section className="bg-neutral-900/60 border border-neutral-800 rounded-2xl p-5 mb-6">
+        <section className="bg-white border-2 border-tinta/10 rounded-2xl p-5 mb-6">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5">
             {Array.from({ length: TAMANHO_MAXIMO_TIME }).map((_, i) => {
               const m = time.membros[i];
@@ -192,7 +192,7 @@ export default function EditarTimePage() {
                 return (
                   <div
                     key={i}
-                    className="aspect-[3/4] rounded-xl border border-dashed border-neutral-800 flex items-center justify-center text-neutral-700 text-2xl"
+                    className="aspect-[3/4] rounded-xl border-2 border-dashed border-tinta/10 flex items-center justify-center text-tinta/25 text-2xl"
                   >
                     +
                   </div>
@@ -201,14 +201,14 @@ export default function EditarTimePage() {
               return (
                 <div
                   key={m.pokemon_id}
-                  className="group relative aspect-[3/4] rounded-xl border border-neutral-800 bg-neutral-900 flex flex-col items-center justify-center gap-1 p-2"
+                  className="group relative aspect-[3/4] rounded-xl border-2 border-tinta/10 bg-white flex flex-col items-center justify-center gap-1 p-2"
                   style={{ boxShadow: `inset 0 -40px 40px -30px ${TYPE_COLORS[m.tipos[0]] ?? "#888"}55` }}
                 >
                   <button
                     onClick={() => salvar({ pokemon_ids: ids.filter((x) => x !== m.pokemon_id) })}
                     disabled={salvando}
                     aria-label={`Remover ${m.pokemon_nome}`}
-                    className="absolute top-1.5 right-2 text-neutral-500 hover:text-red-400 text-sm"
+                    className="absolute top-1.5 right-2 text-tinta-suave hover:text-casco text-sm"
                   >
                     ✕
                   </button>
@@ -216,7 +216,7 @@ export default function EditarTimePage() {
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={m.sprite_url} alt={m.pokemon_nome} className="w-16 h-16 object-contain" />
                   </Link>
-                  <span className="text-xs font-medium capitalize text-center leading-tight">{m.pokemon_nome}</span>
+                  <span className="font-display text-sm font-semibold capitalize text-center leading-tight">{m.pokemon_nome}</span>
                   <div className="flex gap-1">
                     {m.tipos.map((t) => (
                       <span
@@ -227,12 +227,12 @@ export default function EditarTimePage() {
                       />
                     ))}
                   </div>
-                  <div className="flex gap-2 text-xs text-neutral-600">
+                  <div className="flex gap-2 text-xs text-tinta-suave/70">
                     <button
                       onClick={() => mover(i, -1)}
                       disabled={i === 0 || salvando}
                       aria-label="Mover pra esquerda"
-                      className="hover:text-white disabled:opacity-20"
+                      className="hover:text-tinta disabled:opacity-20"
                     >
                       ←
                     </button>
@@ -240,7 +240,7 @@ export default function EditarTimePage() {
                       onClick={() => mover(i, 1)}
                       disabled={i === ids.length - 1 || salvando}
                       aria-label="Mover pra direita"
-                      className="hover:text-white disabled:opacity-20"
+                      className="hover:text-tinta disabled:opacity-20"
                     >
                       →
                     </button>
@@ -258,9 +258,9 @@ export default function EditarTimePage() {
           />
         </section>
 
-        <h2 className="text-lg font-semibold mb-4">Análise do time</h2>
+        <h2 className="mb-4 font-display text-2xl font-semibold">Análise do time</h2>
         <TeamAnalysis membros={time.membros} />
       </div>
-    </main>
+    </div>
   );
 }
