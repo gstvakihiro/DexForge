@@ -1,0 +1,93 @@
+"""
+Números do usuário usados pelo dashboard e pelas conquistas.
+
+Tudo é calculado a partir das tabelas user_pokemon e teams, então nunca
+fica "fora de sincronia" com o que o usuário realmente marcou.
+"""
+
+from collections import Counter
+from dataclasses import dataclass, field
+
+import httpx
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from app.models.team import Team
+from app.models.user import User
+from app.models.user_pokemon import UserPokemon
+from app.services import pokeapi
+
+# Faixas de número da Pokédex Nacional por geração (são fixas)
+GERACOES = [
+    ("generation-i", "Geração I", "Kanto", 1, 151),
+    ("generation-ii", "Geração II", "Johto", 152, 251),
+    ("generation-iii", "Geração III", "Hoenn", 252, 386),
+    ("generation-iv", "Geração IV", "Sinnoh", 387, 493),
+    ("generation-v", "Geração V", "Unova", 494, 649),
+    ("generation-vi", "Geração VI", "Kalos", 650, 721),
+    ("generation-vii", "Geração VII", "Alola", 722, 809),
+    ("generation-viii", "Geração VIII", "Galar", 810, 905),
+    ("generation-ix", "Geração IX", "Paldea", 906, 1025),
+]
+TOTAL_POKEDEX_NACIONAL = 1025
+
+
+@dataclass
+class Estatisticas:
+    favoritos: int = 0
+    capturados_ids: set[int] = field(default_factory=set)
+    tipos_capturados: Counter = field(default_factory=Counter)
+    times: int = 0
+    maior_time: int = 0
+    marcacoes: list[UserPokemon] = field(default_factory=list)
+
+    @property
+    def capturados(self) -> int:
+        return len(self.capturados_ids)
+
+    def capturados_na_faixa(self, inicio: int, fim: int) -> int:
+        return sum(1 for i in self.capturados_ids if inicio <= i <= fim)
+
+
+def _preencher_tipos_faltando(db: Session, marcacoes: list[UserPokemon]) -> None:
+    """
+    Registros criados antes da coluna `tipos` existir vêm com tipos nulos.
+    Preenchemos uma única vez, consultando a PokéAPI (que tem cache no Redis).
+    Se a PokéAPI estiver fora, seguimos sem esses tipos por enquanto.
+    """
+    alterou = False
+    for m in marcacoes:
+        if m.tipos is None:
+            try:
+                detalhe = pokeapi.get_pokemon_detail(str(m.pokemon_id))
+            except httpx.HTTPError:
+                continue
+            if detalhe:
+                m.tipos = detalhe["tipos"]
+                alterou = True
+    if alterou:
+        db.commit()
+
+
+def calcular(db: Session, user: User) -> Estatisticas:
+    marcacoes = list(
+        db.scalars(select(UserPokemon).where(UserPokemon.user_id == user.id)).all()
+    )
+    _preencher_tipos_faltando(db, [m for m in marcacoes if m.capturado])
+
+    times = db.scalars(
+        select(Team).options(selectinload(Team.membros)).where(Team.user_id == user.id)
+    ).all()
+
+    est = Estatisticas(marcacoes=marcacoes)
+    for m in marcacoes:
+        if m.favorito:
+            est.favoritos += 1
+        # Formas alternativas (IDs 10001+) não contam pro progresso da Pokédex
+        if m.capturado and m.pokemon_id <= TOTAL_POKEDEX_NACIONAL:
+            est.capturados_ids.add(m.pokemon_id)
+            for t in m.tipos or []:
+                est.tipos_capturados[t] += 1
+    est.times = len(times)
+    est.maior_time = max((len(t.membros) for t in times), default=0)
+    return est

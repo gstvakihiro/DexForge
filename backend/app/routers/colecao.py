@@ -126,6 +126,7 @@ def atualizar_marcacao(
             user_id=current_user.id,
             pokemon_id=pokemon_id,
             pokemon_nome=detalhe["nome"],
+            tipos=detalhe["tipos"],
             favorito=False,
             capturado=False,
         )

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getGoogleLoginUrl } from "@/lib/auth";
 import { NaoAutenticadoError } from "@/lib/colecao";
+import { checarConquistas } from "@/lib/dashboard";
 import { criarTime, listarTimes, TAMANHO_MAXIMO_TIME, type Team } from "@/lib/teams";
 import { useLogado } from "@/lib/use-logado";
 
@@ -38,6 +39,7 @@ export default function TimesPage() {
     try {
       const total = estado?.status === "ok" ? estado.times.length : 0;
       const time = await criarTime(`Time ${total + 1}`);
+      checarConquistas();
       router.push(`/times/${time.id}`);
     } catch (e) {
       setErroCriar(e instanceof Error ? e.message : "Não deu pra criar o time.");

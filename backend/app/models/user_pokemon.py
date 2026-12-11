@@ -13,6 +13,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    ARRAY,
     Boolean,
     DateTime,
     ForeignKey,
@@ -47,6 +48,9 @@ class UserPokemon(Base):
     # listar a coleção sem precisar consultar a PokéAPI de novo.
     pokemon_id: Mapped[int] = mapped_column(Integer, nullable=False)
     pokemon_nome: Mapped[str] = mapped_column(String(100), nullable=False)
+    # Tipos do Pokémon, usados no dashboard (distribuição por tipo).
+    # Pode ser nulo em registros antigos: o dashboard preenche na primeira vez.
+    tipos: Mapped[list[str] | None] = mapped_column(ARRAY(String(20)), nullable=True)
 
     favorito: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     capturado: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

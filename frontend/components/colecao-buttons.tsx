@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { getGoogleLoginUrl } from "@/lib/auth";
 import { useLogado } from "@/lib/use-logado";
 import { atualizarMarcacao, getMarcacao, NaoAutenticadoError } from "@/lib/colecao";
+import { checarConquistas } from "@/lib/dashboard";
 
 interface Props {
   pokemonId: number;
@@ -62,6 +63,7 @@ export default function ColecaoButtons({ pokemonId }: Props) {
     try {
       const m = await atualizarMarcacao(pokemonId, { [campo]: novoValor });
       setEstado({ pokemonId, favorito: m.favorito, capturado: m.capturado });
+      if (novoValor) checarConquistas();
     } catch (e) {
       setEstado(anterior);
       if (e instanceof NaoAutenticadoError) setSessaoExpirada(true);

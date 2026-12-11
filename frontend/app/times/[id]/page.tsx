@@ -7,6 +7,7 @@ import PokemonPicker from "@/components/pokemon-picker";
 import TeamAnalysis from "@/components/team-analysis";
 import { getGoogleLoginUrl } from "@/lib/auth";
 import { NaoAutenticadoError } from "@/lib/colecao";
+import { checarConquistas } from "@/lib/dashboard";
 import { TYPE_COLORS } from "@/lib/pokemon";
 import {
   apagarTime,
@@ -106,6 +107,7 @@ export default function EditarTimePage() {
     try {
       const novo = await atualizarTime(id, dados);
       setEstado({ id, status: "ok", time: novo });
+      checarConquistas();
     } catch (e) {
       if (e instanceof NaoAutenticadoError) setEstado({ id, status: "sessao-expirada" });
       else setErroAcao(e instanceof Error ? e.message : "Não deu pra salvar.");
