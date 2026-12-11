@@ -6,6 +6,7 @@ import "@fontsource/chakra-petch/700.css";
 import "@fontsource-variable/figtree";
 import "./globals.css";
 import Aparelho from "@/components/aparelho";
+import AvisoServidor from "@/components/aviso-servidor";
 import ConquistaToaster from "@/components/conquista-toaster";
 
 // Endereço público do site: usado pra montar os links absolutos das prévias.
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full">
         <Aparelho>{children}</Aparelho>
         <ConquistaToaster />
+        <AvisoServidor />
       </body>
     </html>
   );

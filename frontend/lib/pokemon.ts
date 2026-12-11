@@ -2,7 +2,7 @@
  * Funções de comunicação com o backend pra tudo relacionado a Pokémon.
  */
 
-import { API } from "@/lib/auth";
+import { apiFetch } from "@/lib/api";
 
 export interface PokemonSummary {
   id: number;
@@ -71,19 +71,19 @@ export async function searchPokemon(filters: SearchFilters): Promise<SearchRespo
   params.set("limit", String(filters.limit ?? 20));
   params.set("offset", String(filters.offset ?? 0));
 
-  const response = await fetch(`${API}/pokemon?${params.toString()}`);
+  const response = await apiFetch(`/pokemon?${params.toString()}`);
   if (!response.ok) throw new Error("Falha ao buscar Pokémon");
   return response.json();
 }
 
 export async function getPokemonDetail(identifier: string): Promise<PokemonDetail | null> {
-  const response = await fetch(`${API}/pokemon/${identifier}`);
+  const response = await apiFetch(`/pokemon/${identifier}`);
   if (!response.ok) return null;
   return response.json();
 }
 
 export async function getRandomPokemon(): Promise<PokemonDetail> {
-  const response = await fetch(`${API}/pokemon/random`);
+  const response = await apiFetch("/pokemon/random");
   if (!response.ok) throw new Error("Falha ao buscar Pokémon aleatório");
   return response.json();
 }

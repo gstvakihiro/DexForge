@@ -10,7 +10,7 @@
  * são do próprio site e funcionam em qualquer navegador.
  */
 
-export const API = "/api";
+import { API, apiFetch } from "@/lib/api";
 
 /** Evento disparado quando a pessoa entra ou sai, pra a interface se atualizar. */
 export const EVENTO_SESSAO = "dexforge:sessao";
@@ -62,7 +62,7 @@ export async function fetchCurrentUser(): Promise<CurrentUser | null> {
 let refreshEmAndamento: Promise<boolean> | null = null;
 
 async function renovarSessao(): Promise<boolean> {
-  const response = await fetch(`${API}/auth/refresh`, { method: "POST" });
+  const response = await apiFetch("/auth/refresh", { method: "POST" });
   if (!response.ok) avisarMudancaDeSessao(); // o backend apagou os cookies
   return response.ok;
 }
@@ -72,7 +72,7 @@ async function renovarSessao(): Promise<boolean> {
  * renova a sessão pelo refresh token (também em cookie) e tenta mais uma vez.
  */
 export async function authFetch(path: string, init: RequestInit = {}): Promise<Response> {
-  let response = await fetch(`${API}${path}`, init);
+  let response = await apiFetch(path, init);
   if (response.status !== 401) return response;
 
   refreshEmAndamento ??= renovarSessao().finally(() => {
@@ -80,14 +80,14 @@ export async function authFetch(path: string, init: RequestInit = {}): Promise<R
   });
   if (!(await refreshEmAndamento)) return response;
 
-  response = await fetch(`${API}${path}`, init);
+  response = await apiFetch(path, init);
   return response;
 }
 
 /** Encerra a sessão no backend (que apaga os cookies). */
 export async function sair(): Promise<void> {
   try {
-    await fetch(`${API}/auth/logout`, { method: "POST" });
+    await apiFetch("/auth/logout", { method: "POST" });
   } finally {
     avisarMudancaDeSessao();
   }
