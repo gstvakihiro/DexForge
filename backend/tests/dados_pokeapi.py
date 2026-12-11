@@ -88,6 +88,38 @@ def _poke(n):
                     "species":{"url":f"{B}/pokemon-species/{esp}/"}}
     return None
 
+# Pokédex regionais (a de Galar com números só ilustrativos, pros testes)
+def _pokedex(slug):
+    if slug == "kanto":
+        return [(i, n) for i, n in _lista() if i <= 151]
+    if slug == "galar":
+        return [(810, "grookey"), (25, "pikachu"), (133, "eevee"), (94, "gengar"), (6, "charizard")]
+    if slug == "isle-of-armor":
+        return [(1, "bulbasaur"), (7, "squirtle"), (25, "pikachu")]
+    return []
+
+# Onde o Pikachu aparece (formato de /pokemon/{id}/encounters)
+def _det(metodo, nmin, nmax, chance):
+    return {"method": {"name": metodo}, "min_level": nmin, "max_level": nmax, "chance": chance, "condition_values": []}
+def _ver(versao, *detalhes):
+    return {"version": {"name": versao}, "max_chance": max(d["chance"] for d in detalhes), "encounter_details": list(detalhes)}
+ENCONTROS = {
+    25: [
+        {"location_area": {"name": "viridian-forest-area"},
+         "version_details": [_ver("red", _det("walk", 3, 5, 5)), _ver("blue", _det("walk", 3, 5, 5))]},
+        {"location_area": {"name": "kanto-power-plant-area"},
+         "version_details": [_ver("red", _det("walk", 20, 22, 25), _det("walk", 24, 24, 10)), _ver("blue", _det("walk", 20, 24, 25))]},
+        {"location_area": {"name": "pallet-town-area"},
+         "version_details": [_ver("yellow", _det("gift", 5, 5, 100))]},
+        {"location_area": {"name": "galar-route-4-area"},
+         "version_details": [_ver("sword", _det("walk", 15, 18, 10)), _ver("shield", _det("walk", 15, 18, 10))]},
+        {"location_area": {"name": "rolling-fields-max-den-a"},
+         "version_details": [_ver("sword", _det("max-raid", 15, 20, 5))]},
+        {"location_area": {"name": "area-que-nao-existe-na-tabela"},
+         "version_details": [_ver("colosseum", _det("snag", 10, 10, 100))]},
+    ],
+}
+
 def fetch(url):
     caminho = url.split("/api/v2/")[1].rstrip("/")
     if caminho.startswith("pokemon?"):
@@ -95,6 +127,12 @@ def fetch(url):
     tipo_, _, chave = caminho.partition("/")
     if tipo_ == "type":
         return {"pokemon":[{"pokemon":{"name":n},"slot":t.index(chave)+1} for n,t in _tipos().items() if chave in t]}
+    if tipo_ == "pokedex":
+        return {"pokemon_entries": [{"entry_number": k + 1 if chave != "galar" else [3, 194, 196, 115, 6][k],
+                                     "pokemon_species": {"name": n, "url": f"{B}/pokemon-species/{i}/"}}
+                                    for k, (i, n) in enumerate(_pokedex(chave))]}
+    if tipo_ == "pokemon" and chave.endswith("/encounters"):
+        return ENCONTROS.get(int(chave.split("/")[0]), [])
     if tipo_ == "evolution-chain":
         return {"chain": CHAINS[chave]}
     if tipo_ == "pokemon-species":

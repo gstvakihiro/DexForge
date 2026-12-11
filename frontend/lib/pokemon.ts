@@ -9,6 +9,9 @@ export interface PokemonSummary {
   nome: string;
   sprite_url: string;
   tipos: string[];
+  /** Só quando a busca é filtrada por jogo: número e nome da Pokédex regional */
+  numero_regional?: number | null;
+  pokedex_regional?: string | null;
 }
 
 export interface SearchResponse {
@@ -60,6 +63,7 @@ export interface SearchFilters {
   geracao?: string;
   limit?: number;
   offset?: number;
+  jogo?: string;
 }
 
 export async function searchPokemon(filters: SearchFilters): Promise<SearchResponse> {
@@ -68,6 +72,7 @@ export async function searchPokemon(filters: SearchFilters): Promise<SearchRespo
   if (filters.numero !== undefined) params.set("numero", String(filters.numero));
   if (filters.tipo) params.set("tipo", filters.tipo);
   if (filters.geracao) params.set("geracao", filters.geracao);
+  if (filters.jogo) params.set("jogo", filters.jogo);
   params.set("limit", String(filters.limit ?? 20));
   params.set("offset", String(filters.offset ?? 0));
 
@@ -176,3 +181,50 @@ export const GENERATIONS = [
   { value: "generation-viii", label: "Geração VIII" },
   { value: "generation-ix", label: "Geração IX" },
 ];
+
+
+// ---- Jogos e onde encontrar ----
+
+export interface Jogo {
+  slug: string;
+  nome: string;
+  pokedexes: string[];
+  /** A PokéAPI tem os locais de encontro deste jogo? */
+  tem_locais: boolean;
+}
+
+export interface MetodoEncontro {
+  metodo: string;
+  nivel_min: number;
+  nivel_max: number;
+  chance: number;
+}
+
+export interface LocalEncontro {
+  regiao: string | null;
+  local: string;
+  area: string | null;
+  /** Versões em que aparece, quando não é em todas (ex: ["Sword"]) */
+  so_em: string[];
+  metodos: MetodoEncontro[];
+}
+
+export interface LocaisDoJogo {
+  jogo: string;
+  nome: string;
+  tem_dados: boolean;
+  locais: LocalEncontro[];
+}
+
+export async function getJogos(): Promise<Jogo[]> {
+  const response = await apiFetch("/pokemon/jogos");
+  if (!response.ok) throw new Error("Falha ao buscar a lista de jogos");
+  return response.json();
+}
+
+export async function getLocais(identifier: string): Promise<LocaisDoJogo[]> {
+  const response = await apiFetch(`/pokemon/${identifier}/locais`);
+  if (!response.ok) throw new Error("Falha ao buscar os locais");
+  const data: { jogos: LocaisDoJogo[] } = await response.json();
+  return data.jogos;
+}

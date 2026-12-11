@@ -130,6 +130,7 @@ def search_pokemon(
     numero: int | None = None,
     tipo: str | None = None,
     geracao: str | None = None,
+    jogo: str | None = None,
     limit: int = 20,
     offset: int = 0,
 ) -> dict:
@@ -140,6 +141,17 @@ def search_pokemon(
     # Só as espécies da Pokédex Nacional: formas alternativas (IDs 10001+, como
     # Mega e Gigantamax) ficam acessíveis pela ficha do Pokémon, não na listagem
     candidatos = [p for p in _get_master_list() if p["id"] < ID_PRIMEIRA_FORMA]
+
+    # Filtro por jogo: só os Pokémon da Pokédex daquele jogo, na ordem e com o número regional
+    regionais: dict[int, dict] = {}
+    if jogo:
+        from app.services import jogos  # import aqui pra evitar import circular
+
+        regionais = jogos.especies_do_jogo(jogo)
+        candidatos = sorted(
+            (p for p in candidatos if p["id"] in regionais),
+            key=lambda p: regionais[p["id"]]["ordem"],
+        )
 
     if tipo:
         nomes_do_tipo = _get_names_by_type(tipo)
@@ -171,6 +183,8 @@ def search_pokemon(
             "nome": p["nome"],
             "sprite_url": SPRITE_URL_TEMPLATE.format(id=p["id"]),
             "tipos": type_map.get(p["nome"], []),
+            "numero_regional": regionais[p["id"]]["numero"] if p["id"] in regionais else None,
+            "pokedex_regional": regionais[p["id"]]["pokedex"] if p["id"] in regionais else None,
         }
         for p in pagina
     ]

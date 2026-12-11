@@ -8,7 +8,9 @@ import {
   searchPokemon,
   POKEMON_TYPES,
   GENERATIONS,
+  getJogos,
   nomeDoTipo,
+  type Jogo,
   type PokemonSummary,
 } from "@/lib/pokemon";
 
@@ -35,6 +37,7 @@ function Pokedex() {
   const nomeUrl = params.get("nome") ?? "";
   const tipo = params.get("tipo") ?? "";
   const geracao = params.get("geracao") ?? "";
+  const jogo = params.get("jogo") ?? "";
   const mostrarUrl = Math.min(100, Math.max(PAGE_SIZE, Number(params.get("mostrar")) || PAGE_SIZE));
 
   const [nomeInput, setNomeInput] = useState(nomeUrl);
@@ -74,8 +77,23 @@ function Pokedex() {
     router.replace(texto ? `/pokemon?${texto}` : "/pokemon", { scroll: false });
   }
 
+  // Lista de jogos pro filtro (carrega uma vez; se falhar, o filtro só não aparece)
+  const [listaJogos, setListaJogos] = useState<Jogo[]>([]);
+  useEffect(() => {
+    let cancelado = false;
+    getJogos()
+      .then((lista) => {
+        if (!cancelado) setListaJogos(lista);
+      })
+      .catch(() => {});
+    return () => {
+      cancelado = true;
+    };
+  }, []);
+  const nomeDoJogo = listaJogos.find((j) => j.slug === jogo)?.nome;
+
   // Trocar um filtro recomeça a lista do início
-  function mudarFiltro(campo: "nome" | "tipo" | "geracao", valor: string) {
+  function mudarFiltro(campo: "nome" | "tipo" | "geracao" | "jogo", valor: string) {
     atualizarUrl({ [campo]: valor, mostrar: null });
   }
 
@@ -87,7 +105,7 @@ function Pokedex() {
     debounceRef.current = setTimeout(() => mudarFiltro("nome", valor.trim().toLowerCase()), 400);
   }
 
-  const chave = JSON.stringify({ nome: nomeUrl, tipo, geracao });
+  const chave = JSON.stringify({ nome: nomeUrl, tipo, geracao, jogo });
   const [chaveInicial] = useState(chave);
 
   // Busca a primeira página sempre que os filtros mudam. Os setState só
@@ -98,6 +116,7 @@ function Pokedex() {
       nome: nomeUrl || undefined,
       tipo: tipo || undefined,
       geracao: geracao || undefined,
+      jogo: jogo || undefined,
       limit: chave === chaveInicial ? limiteInicial : PAGE_SIZE,
       offset: 0,
     })
@@ -112,7 +131,7 @@ function Pokedex() {
     return () => {
       cancelado = true;
     };
-  }, [chave, chaveInicial, limiteInicial, nomeUrl, tipo, geracao]);
+  }, [chave, chaveInicial, limiteInicial, nomeUrl, tipo, geracao, jogo]);
 
   const erroAtual = erro?.chave === chave ? erro.mensagem : null;
   const paginaAtual = pagina?.chave === chave ? pagina : null;
@@ -155,6 +174,7 @@ function Pokedex() {
         nome: nomeUrl || undefined,
         tipo: tipo || undefined,
         geracao: geracao || undefined,
+        jogo: jogo || undefined,
         limit: PAGE_SIZE,
         offset: paginaAtual.resultados.length,
       });
@@ -181,14 +201,16 @@ function Pokedex() {
           <h1 className="font-display text-4xl font-bold tracking-tight text-tinta">Pokédex</h1>
           <p className="mt-1 text-tinta-suave" aria-live="polite">
             {paginaAtual
-              ? `${total} Pokémon ${nomeUrl || tipo || geracao ? "encontrados" : "registrados"}`
+              ? jogo && !nomeUrl && !tipo && !geracao
+                ? `${total} Pokémon em ${nomeDoJogo ?? "este jogo"}`
+                : `${total} Pokémon ${nomeUrl || tipo || geracao || jogo ? "encontrados" : "registrados"}`
               : "Carregando registros…"}
           </p>
         </div>
         <RandomPokemonButton />
       </header>
 
-      <div className="mb-8 grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+      <div className="mb-8 grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
         <label className="sr-only" htmlFor="filtro-nome">Buscar por nome</label>
         <input
           id="filtro-nome"
@@ -204,6 +226,15 @@ function Pokedex() {
           {POKEMON_TYPES.map((t) => (
             <option key={t} value={t}>
               {nomeDoTipo(t)}
+            </option>
+          ))}
+        </select>
+        <label className="sr-only" htmlFor="filtro-jogo">Jogo</label>
+        <select id="filtro-jogo" value={jogo} onChange={(e) => mudarFiltro("jogo", e.target.value)} className={campo}>
+          <option value="">Todos os jogos</option>
+          {listaJogos.map((j) => (
+            <option key={j.slug} value={j.slug}>
+              {j.nome}
             </option>
           ))}
         </select>
@@ -233,7 +264,18 @@ function Pokedex() {
 
       <div onClickCapture={lembrarRolagem} className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
         {resultados.map((p) => (
-          <PokemonCard key={p.id} id={p.id} nome={p.nome} spriteUrl={p.sprite_url} tipos={p.tipos} />
+          <PokemonCard
+            key={p.id}
+            id={p.id}
+            nome={p.nome}
+            spriteUrl={p.sprite_url}
+            tipos={p.tipos}
+            rotuloNumero={
+              p.numero_regional
+                ? `${p.pokedex_regional} Nº ${String(p.numero_regional).padStart(3, "0")}`
+                : undefined
+            }
+          />
         ))}
         {loading &&
           Array.from({ length: 8 }).map((_, i) => (

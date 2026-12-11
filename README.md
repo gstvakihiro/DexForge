@@ -15,7 +15,7 @@ comparador, team builder, painel e conquistas — projeto de portfólio full sta
   <tr>
     <td width="50%">
       <img src="docs/img/pokedex.webp" alt="Pokédex com cards coloridos pelo tipo" />
-      <p><b>Pokédex</b> — as 1025 espécies, com filtro por nome, tipo e geração e um sorteio de Pokémon aleatório.</p>
+      <p><b>Pokédex</b> — as 1025 espécies, com filtro por nome, tipo, geração e jogo (com a numeração regional de cada jogo) e um sorteio de Pokémon aleatório.</p>
     </td>
     <td width="50%">
       <img src="docs/img/ficha.webp" alt="Ficha do Charizard" />
@@ -54,6 +54,9 @@ comparador, team builder, painel e conquistas — projeto de portfólio full sta
     </td>
   </tr>
 </table>
+
+Na ficha, a seção **Onde encontrar** mostra, jogo a jogo, a região, o local, como encontrar,
+os níveis e a chance de aparecer, marcando o que é exclusivo de uma versão.
 
 Também tem **modo escuro** (segue o tema do sistema, com um interruptor no topo do aparelho),
 login com Google, prévia com imagem ao compartilhar links (inclusive uma por Pokémon)
@@ -95,6 +98,9 @@ Algumas decisões que valem destacar:
   que o JavaScript da página não lê. O navegador fala com a API pelo próprio domínio
   (`/api/*`, repassado pelo Next.js), então os cookies são do site e não há CORS. O login
   com Google usa o parâmetro `state` contra login forjado, e a sessão se renova sozinha.
+- **Locais sem dezenas de chamadas extras.** A PokéAPI só informa a área de encontro; uma tabela
+  gerada a partir dos dados públicos dela (`backend/scripts/gerar_locais.py`) traduz cada área em
+  local e região, sem 2 chamadas a mais por área.
 - **Migrações automáticas no deploy.** O `start.sh` roda `alembic upgrade head` antes de subir a API.
 
 ## Como rodar localmente

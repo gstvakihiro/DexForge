@@ -9,10 +9,12 @@ interface Props {
   tipos?: string[];
   /** Marcadores extras no canto (ex: ❤️ ✅ na coleção) */
   marcadores?: React.ReactNode;
+  /** Troca o "Nº 025" (ex: "Galar Nº 194" quando a busca é por jogo) */
+  rotuloNumero?: string;
 }
 
 /** Card de Pokémon usado na busca e na coleção. */
-export default function PokemonCard({ id, nome, spriteUrl, tipos = [], marcadores }: Props) {
+export default function PokemonCard({ id, nome, spriteUrl, tipos = [], marcadores, rotuloNumero }: Props) {
   const cor = corDoTipo(tipos[0]);
   return (
     <Link
@@ -24,7 +26,7 @@ export default function PokemonCard({ id, nome, spriteUrl, tipos = [], marcadore
         style={{ background: `linear-gradient(160deg, ${cor}33, ${cor}14 70%)` }}
       >
         <span className="absolute left-3 top-2.5 font-display text-xs font-semibold text-tinta/60">
-          {numeroDex(id)}
+          {rotuloNumero ?? numeroDex(id)}
         </span>
         {marcadores && <span className="absolute right-3 top-2 text-sm">{marcadores}</span>}
         {/* eslint-disable-next-line @next/next/no-img-element */}

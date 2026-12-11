@@ -12,6 +12,9 @@ class PokemonSummary(BaseModel):
     nome: str
     sprite_url: str
     tipos: list[str] = []
+    # Só quando a busca é filtrada por jogo: número e nome da Pokédex regional
+    numero_regional: int | None = None
+    pokedex_regional: str | None = None
 
 
 class SearchResponse(BaseModel):
@@ -59,3 +62,37 @@ class PokemonDetail(BaseModel):
     rotulo_forma: str | None = None
     arvore_evolucao: NoEvolucao | None = None
     formas: list[Forma] = []
+
+
+class JogoOut(BaseModel):
+    slug: str
+    nome: str
+    pokedexes: list[str]
+    tem_locais: bool
+
+
+class MetodoEncontro(BaseModel):
+    metodo: str
+    nivel_min: int
+    nivel_max: int
+    chance: int
+
+
+class LocalEncontro(BaseModel):
+    regiao: str | None
+    local: str
+    area: str | None
+    so_em: list[str]
+    metodos: list[MetodoEncontro]
+
+
+class LocaisDoJogo(BaseModel):
+    jogo: str
+    nome: str
+    tem_dados: bool
+    locais: list[LocalEncontro]
+
+
+class LocaisResponse(BaseModel):
+    pokemon: str
+    jogos: list[LocaisDoJogo]

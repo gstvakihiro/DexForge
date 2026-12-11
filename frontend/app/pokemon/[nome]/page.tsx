@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import ColecaoButtons from "@/components/colecao-buttons";
+import OndeEncontrar from "@/components/onde-encontrar";
 import BarraSegmentada from "@/components/ui/barra-segmentada";
 import TipoBadge from "@/components/ui/tipo-badge";
 import {
@@ -263,6 +264,8 @@ export default function PokemonDetailPage() {
 
         <Fraquezas tipos={pokemon.tipos} />
       </div>
+
+      <OndeEncontrar pokemon={pokemon.nome} />
 
       {pokemon.formas && pokemon.formas.length > 1 && (
         <Formas formas={pokemon.formas} atual={pokemon.nome} />
