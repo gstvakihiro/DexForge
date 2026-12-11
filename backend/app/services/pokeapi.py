@@ -28,6 +28,9 @@ TTL_TYPE_OR_GEN = 60 * 60 * 24 * 30  # 30 dias
 # Existem por volta de 1300 Pokémon cadastrados na PokéAPI atualmente.
 MAX_POKEMON_COUNT = 1302
 
+# A PokéAPI numera as formas alternativas a partir de 10001
+ID_PRIMEIRA_FORMA = 10001
+
 
 def _cache_get(key: str):
     cached = cache.get(key)
@@ -134,7 +137,9 @@ def search_pokemon(
     Busca combinando os filtros informados. Todos os filtros são opcionais
     e podem ser combinados entre si (ex: tipo=fire E geracao=1 ao mesmo tempo).
     """
-    candidatos = _get_master_list()
+    # Só as espécies da Pokédex Nacional: formas alternativas (IDs 10001+, como
+    # Mega e Gigantamax) ficam acessíveis pela ficha do Pokémon, não na listagem
+    candidatos = [p for p in _get_master_list() if p["id"] < ID_PRIMEIRA_FORMA]
 
     if tipo:
         nomes_do_tipo = _get_names_by_type(tipo)
@@ -348,5 +353,6 @@ def get_random_pokemon() -> dict | None:
     então sortear um número entre 1 e MAX_POKEMON_COUNT às vezes caía num ID
     inexistente e devolvia erro.
     """
-    escolhido = random.choice(_get_master_list())
+    especies = [p for p in _get_master_list() if p["id"] < ID_PRIMEIRA_FORMA]
+    escolhido = random.choice(especies)
     return get_pokemon_detail(str(escolhido["id"]))
