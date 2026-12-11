@@ -28,7 +28,7 @@ app.include_router(dashboard.router)
 # Libera o frontend (rodando em outra porta) a fazer requisições pra essa API
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.frontend_url],
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

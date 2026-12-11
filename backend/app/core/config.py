@@ -13,8 +13,8 @@ class Settings(BaseSettings):
     # Banco de dados
     database_url: str
 
-    # Redis (cache) — vamos usar de verdade a partir da Fase 2
-    redis_url: str = "redis://localhost:6379/0"
+    # Redis (cache) — opcional. Vazio = cache em memória (ver app/core/redis_client.py)
+    redis_url: str = ""
 
     # JWT
     jwt_secret: str
@@ -30,6 +30,14 @@ class Settings(BaseSettings):
     # Geral
     environment: str = "development"
     frontend_url: str = "http://localhost:3000"
+    # Origens extras liberadas no CORS, separadas por vírgula (opcional).
+    # O frontend_url já é liberado automaticamente.
+    cors_origins_extras: str = ""
+
+    @property
+    def cors_origins(self) -> list[str]:
+        extras = [o.strip().rstrip("/") for o in self.cors_origins_extras.split(",") if o.strip()]
+        return [self.frontend_url.rstrip("/"), *extras]
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

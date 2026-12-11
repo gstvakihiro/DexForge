@@ -21,4 +21,6 @@ COPY . .
 
 EXPOSE 8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+# Em produção: roda as migrações e sobe a API (ver start.sh).
+# No desenvolvimento local, o docker-compose.yml troca esse comando por um com --reload.
+CMD ["sh", "start.sh"]

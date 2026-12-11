@@ -40,6 +40,24 @@ docker compose up
 docker compose exec backend alembic upgrade head
 ```
 
+## Deploy
+
+| Parte | Onde | Configuração |
+|---|---|---|
+| Banco | Neon | PostgreSQL gerenciado |
+| Backend | Railway | Root directory `backend` (usa o `Dockerfile`; o `start.sh` roda as migrações a cada deploy) |
+| Frontend | Vercel | Root directory `frontend` |
+| Cache | — | Redis opcional: sem `REDIS_URL`, o backend usa cache em memória |
+
+Variáveis de ambiente do **backend** (Railway): `DATABASE_URL`, `JWT_SECRET`, `GOOGLE_CLIENT_ID`,
+`GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` (`https://<backend>/auth/google/callback`),
+`FRONTEND_URL` (URL da Vercel) e `ENVIRONMENT=production`.
+
+Variável do **frontend** (Vercel): `NEXT_PUBLIC_API_URL` (URL do backend no Railway).
+
+No Google Cloud Console, a `GOOGLE_REDIRECT_URI` de produção precisa estar cadastrada
+em *Authorized redirect URIs*.
+
 ## Licença
 
 Este projeto está sob a licença MIT — veja [LICENSE](./LICENSE) para detalhes.

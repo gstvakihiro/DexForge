@@ -1,6 +1,9 @@
 services:
   backend:
     build: ./backend
+    # Em desenvolvimento: recarrega sozinho quando o código muda.
+    # (Em produção o Dockerfile usa o start.sh, que também roda as migrações.)
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     ports:
       - "8000:8000"
     env_file:

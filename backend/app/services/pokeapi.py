@@ -1,9 +1,10 @@
 """
 Serviço de integração com a PokéAPI (https://pokeapi.co).
 
-Toda chamada externa passa primeiro pelo cache do Redis. Se o dado já
-existe em cache, devolvemos ele direto — sem gastar tempo/rede com a
-PokéAPI de novo, já que dados de Pokémon praticamente não mudam.
+Toda chamada externa passa primeiro pelo cache (Redis, ou memória se não
+houver Redis). Se o dado já existe em cache, devolvemos ele direto — sem
+gastar tempo/rede com a PokéAPI de novo, já que dados de Pokémon praticamente
+não mudam.
 """
 
 import json
@@ -11,7 +12,7 @@ import random
 
 import httpx
 
-from app.core.redis_client import redis_client
+from app.core.redis_client import cache
 
 POKEAPI_BASE_URL = "https://pokeapi.co/api/v2"
 SPRITE_URL_TEMPLATE = (
@@ -29,12 +30,12 @@ MAX_POKEMON_COUNT = 1302
 
 
 def _cache_get(key: str):
-    cached = redis_client.get(key)
+    cached = cache.get(key)
     return json.loads(cached) if cached else None
 
 
 def _cache_set(key: str, value, ttl: int):
-    redis_client.set(key, json.dumps(value), ex=ttl)
+    cache.set(key, json.dumps(value), ex=ttl)
 
 
 def _fetch_json(url: str) -> dict:
