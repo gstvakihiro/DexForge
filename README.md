@@ -1,44 +1,103 @@
-# DexForge 🔴
+# DexForge
 
 ![CI](https://github.com/gstvakihiro/DexForge/actions/workflows/ci.yml/badge.svg)
 
-> 🌐 **Acesse:** [dexforge-zeta.vercel.app](https://dexforge-zeta.vercel.app)
+**Uma Pokédex completa, com cara de aparelho.** Busca, ficha detalhada, coleção pessoal,
+comparador, team builder, painel e conquistas — projeto de portfólio full stack.
 
-Uma Pokédex completa, construída como projeto de portfólio full stack — busca, coleção pessoal, comparador, team builder, dashboard e conquistas.
+🌐 **Acesse:** [dexforge-zeta.vercel.app](https://dexforge-zeta.vercel.app)
 
-## Stack
-
-**Frontend:** Next.js · TypeScript · Tailwind CSS · shadcn/ui · TanStack Query
-
-**Backend:** FastAPI · SQLAlchemy · PostgreSQL · Redis · JWT + OAuth Google
-
-**Infra:** Docker · GitHub Actions · Vercel · Railway · Neon
+![Navegando no DexForge: busca, ficha do Charizard e versão shiny](docs/img/navegacao.gif)
 
 ## Funcionalidades
 
-- 🔎 **Busca** por nome, tipo e geração, com paginação e Pokémon aleatório
-- 📄 **Página de detalhe** com tema por tipo, stats, cadeia de evolução e grito
-- ❤️ **Coleção pessoal**: favoritos, capturados e progresso da Pokédex Nacional
-- ⚖️ **Comparador** de stats e vantagem de tipo, com link compartilhável
-- 🧩 **Team Builder** com análise de fraquezas em comum e cobertura ofensiva
-- 📊 **Dashboard** com progresso por geração e por tipo
-- 🏆 **13 conquistas** com aviso ao desbloquear
-- 🔐 Login com Google (OAuth) e JWT com renovação automática
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/img/pokedex.webp" alt="Pokédex com cards coloridos pelo tipo" />
+      <p><b>Pokédex</b> — as 1025 espécies, com filtro por nome, tipo e geração e um sorteio de Pokémon aleatório.</p>
+    </td>
+    <td width="50%">
+      <img src="docs/img/ficha.webp" alt="Ficha do Charizard" />
+      <p><b>Ficha</b> — stats em barras segmentadas, fraquezas e resistências, versão shiny, formas (Mega, Gigantamax, regionais) e grito.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/img/evolucao.webp" alt="Evolução ramificada do Eevee" />
+      <p><b>Evoluções completas</b> — inclusive as ramificadas, como as 8 do Eevee, com a condição de cada etapa.</p>
+    </td>
+    <td width="50%">
+      <img src="docs/img/comparador.webp" alt="Comparador entre Charizard e Blastoise" />
+      <p><b>Comparador</b> — dois Pokémon lado a lado, com vantagem de tipo e link compartilhável.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/img/team-builder.webp" alt="Team Builder com análise do time" />
+      <p><b>Team Builder</b> — times de até 6, com fraquezas em comum e cobertura ofensiva calculadas pela tabela de tipos.</p>
+    </td>
+    <td width="50%">
+      <img src="docs/img/painel.webp" alt="Painel com progresso e conquistas" />
+      <p><b>Painel e conquistas</b> — progresso por geração e por tipo, atividade recente e 13 conquistas com aviso ao desbloquear.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/img/colecao.webp" alt="Coleção pessoal" />
+      <p><b>Coleção</b> — favoritos e capturados, com o medidor da Pokédex Nacional.</p>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/img/celular-ficha.webp" alt="Ficha no celular" width="45%" />
+      <img src="docs/img/celular-home.webp" alt="Página inicial no celular" width="45%" />
+      <p><b>Responsivo</b> — pensado também para o celular.</p>
+    </td>
+  </tr>
+</table>
 
-## Status do desenvolvimento
+Também tem login com Google, prévia com imagem ao compartilhar links (inclusive uma por Pokémon)
+e navegação por teclado com foco visível.
 
-- [x] Fase 1 — Base e Autenticação
-- [x] Fase 2 — Busca e Detalhes
-- [x] Fase 3 — Favoritos e Coleção
-- [x] Fase 4 — Comparador e Team Builder
-- [x] Fase 5 — Dashboard, Conquistas e Deploy
+## Stack
+
+**Frontend:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4
+
+**Backend:** FastAPI · SQLAlchemy 2 · Alembic · PostgreSQL · Redis (opcional) · JWT + OAuth Google
+
+**Infra:** Docker · GitHub Actions · Vercel · Railway · Neon
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    U[Navegador] --> F[Frontend Next.js<br/>Vercel]
+    U --> B[API FastAPI<br/>Railway]
+    F -- prévias de link --> P[PokéAPI]
+    B --> P
+    B --> D[(PostgreSQL<br/>Neon)]
+    B --> C[(Cache<br/>Redis ou memória)]
+    B --> G[Google OAuth]
+```
+
+Algumas decisões que valem destacar:
+
+- **Cache em camadas para a PokéAPI.** Dados de Pokémon quase não mudam, então tudo passa por
+  cache com TTL longo. O Redis é opcional: sem ele, o backend usa um cache em memória com limite
+  de itens, e se o Redis cair no meio do caminho a API continua respondendo.
+- **Tipos sem N+1.** Para os cards mostrarem os tipos, o backend monta uma vez um mapa
+  nome → tipos a partir dos 18 endpoints de tipo, em vez de abrir a ficha de cada Pokémon.
+- **Conquistas seguras contra concorrência.** O desbloqueio usa `INSERT ... ON CONFLICT DO NOTHING`,
+  então duas requisições simultâneas nunca gravam nem anunciam a mesma conquista duas vezes.
+- **Prévias de link independentes do backend.** As imagens de Open Graph são geradas no servidor
+  do frontend direto da PokéAPI, então funcionam mesmo com a API "dormindo" no plano gratuito.
+- **Migrações automáticas no deploy.** O `start.sh` roda `alembic upgrade head` antes de subir a API.
 
 ## Como rodar localmente
 
 ```bash
 # Clonar o repositório
 git clone https://github.com/gstvakihiro/DexForge.git
-cd dexforge
+cd DexForge
 
 # Copiar os arquivos de variáveis de ambiente
 cp frontend/.env.example frontend/.env.local
@@ -50,6 +109,8 @@ docker compose up
 # Em outro terminal: criar/atualizar as tabelas do banco
 docker compose exec backend alembic upgrade head
 ```
+
+O frontend fica em `localhost:3000` e a documentação da API em `localhost:8000/docs`.
 
 ## Deploy
 
@@ -69,6 +130,12 @@ Variável do **frontend** (Vercel): `NEXT_PUBLIC_API_URL` (URL do backend no Rai
 No Google Cloud Console, a `GOOGLE_REDIRECT_URI` de produção precisa estar cadastrada
 em *Authorized redirect URIs*.
 
+## Créditos
+
+Dados e imagens dos Pokémon vêm da [PokéAPI](https://pokeapi.co). Pokémon e os nomes
+relacionados são marcas da Nintendo, Game Freak e The Pokémon Company; este é um projeto
+de fã, sem fins comerciais. Fonte Chakra Petch sob a licença SIL Open Font License.
+
 ## Licença
 
-Este projeto está sob a licença MIT — veja [LICENSE](./LICENSE) para detalhes.
+O código deste projeto está sob a licença MIT — veja [LICENSE](./LICENSE) para detalhes.
