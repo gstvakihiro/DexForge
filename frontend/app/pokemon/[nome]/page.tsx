@@ -30,6 +30,8 @@ const MAX_STAT = 255;
 
 const SPRITE_URL = (id: number) =>
   `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+const SHINY_URL = (id: number) =>
+  `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/${id}.png`;
 
 type Estado =
   | { chave: string; status: "ok"; pokemon: PokemonDetail }
@@ -44,6 +46,9 @@ export default function PokemonDetailPage() {
   // sem setState síncrono dentro de useEffect.
   const [estado, setEstado] = useState<Estado | null>(null);
   const [tocando, setTocando] = useState(false);
+  // Versão shiny: guarda pra qual Pokémon foi ligada, pra desligar sozinha ao trocar de página
+  const [shinyDe, setShinyDe] = useState<number | null>(null);
+  const [semShiny, setSemShiny] = useState<number | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -112,6 +117,8 @@ export default function PokemonDetailPage() {
 
   const { pokemon } = atual;
   const cor = corDoTipo(pokemon.tipos[0]);
+  const shinyDisponivel = semShiny !== pokemon.id;
+  const mostrandoShiny = shinyDe === pokemon.id && shinyDisponivel;
   const totalStats = Object.values(pokemon.stats).reduce((a, b) => a + b, 0);
   const linkNav =
     "rounded-full px-3 py-1.5 text-tinta-suave hover:bg-tela-funda hover:text-tinta";
@@ -143,10 +150,29 @@ export default function PokemonDetailPage() {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={pokemon.artwork_url ?? pokemon.sprite_url}
-              alt={pokemon.nome}
-              className="h-[84%] w-[84%] object-contain drop-shadow-[0_16px_22px_rgb(0_0_0/0.5)]"
+              key={mostrandoShiny ? "shiny" : "normal"}
+              src={mostrandoShiny ? SHINY_URL(pokemon.id) : (pokemon.artwork_url ?? pokemon.sprite_url)}
+              alt={mostrandoShiny ? `${pokemon.nome} (versão shiny)` : pokemon.nome}
+              onError={() => {
+                // Alguns Pokémon não têm artwork shiny: volta pro normal e esconde o botão
+                if (mostrandoShiny) setSemShiny(pokemon.id);
+              }}
+              className="ligar-tela h-[84%] w-[84%] object-contain drop-shadow-[0_16px_22px_rgb(0_0_0/0.5)]"
             />
+            {shinyDisponivel && (
+              <button
+                onClick={() => setShinyDe(mostrandoShiny ? null : pokemon.id)}
+                aria-pressed={mostrandoShiny}
+                className={`absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-display text-sm font-semibold transition-colors ${
+                  mostrandoShiny
+                    ? "bg-led-amarelo text-tinta"
+                    : "bg-black/45 text-white hover:bg-black/65"
+                }`}
+              >
+                <span aria-hidden>✦</span>
+                {mostrandoShiny ? "Shiny" : "Ver shiny"}
+              </button>
+            )}
           </div>
         </div>
 
