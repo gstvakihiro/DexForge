@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import PokemonCard from "@/components/pokemon-card";
 import RandomPokemonButton from "@/components/random-pokemon-button";
 import {
@@ -24,13 +24,29 @@ interface Pagina {
 const campo =
   "rounded-xl border-2 border-tinta/15 bg-white px-4 py-2.5 text-[15px] text-tinta focus:outline-none focus-visible:border-lente";
 
+const CHAVE_ROLAGEM = "dexforge:rolagem-busca";
+
 function Pokedex() {
-  // A home manda o termo pela URL (/pokemon?nome=pika)
-  const nomeInicial = useSearchParams().get("nome") ?? "";
-  const [nomeInput, setNomeInput] = useState(nomeInicial);
-  const [nomeDebounced, setNomeDebounced] = useState(nomeInicial);
-  const [tipo, setTipo] = useState("");
-  const [geracao, setGeracao] = useState("");
+  const router = useRouter();
+  const params = useSearchParams();
+
+  // A URL guarda a busca: filtros e quantos Pokémon já foram carregados.
+  // Assim, ao voltar de uma ficha, a busca reaparece igual (e dá pra compartilhar o link).
+  const nomeUrl = params.get("nome") ?? "";
+  const tipo = params.get("tipo") ?? "";
+  const geracao = params.get("geracao") ?? "";
+  const mostrarUrl = Math.min(100, Math.max(PAGE_SIZE, Number(params.get("mostrar")) || PAGE_SIZE));
+
+  const [nomeInput, setNomeInput] = useState(nomeUrl);
+  // Se a URL mudar por fora (ex: clicar em "Pokédex" no menu limpa a busca),
+  // o campo de texto acompanha. Ajuste durante a renderização, como o React recomenda.
+  const [nomeUrlAnterior, setNomeUrlAnterior] = useState(nomeUrl);
+  if (nomeUrl !== nomeUrlAnterior) {
+    setNomeUrlAnterior(nomeUrl);
+    if (nomeUrl !== nomeInput.trim().toLowerCase()) setNomeInput(nomeUrl);
+  }
+  // Valores da primeira carga: se a URL pedia 48, a primeira busca já traz 48
+  const [limiteInicial] = useState(mostrarUrl);
 
   // Resultado da última busca, marcado com a "chave" dos filtros que o geraram.
   // Assim o loading é derivado (chave atual != chave do resultado), sem
@@ -48,25 +64,41 @@ function Pokedex() {
     };
   }, []);
 
+  function atualizarUrl(mudancas: Record<string, string | number | null>) {
+    const q = new URLSearchParams(params.toString());
+    for (const [k, v] of Object.entries(mudancas)) {
+      if (v === null || v === "" || (k === "mostrar" && v === PAGE_SIZE)) q.delete(k);
+      else q.set(k, String(v));
+    }
+    const texto = q.toString();
+    router.replace(texto ? `/pokemon?${texto}` : "/pokemon", { scroll: false });
+  }
+
+  // Trocar um filtro recomeça a lista do início
+  function mudarFiltro(campo: "nome" | "tipo" | "geracao", valor: string) {
+    atualizarUrl({ [campo]: valor, mostrar: null });
+  }
+
   // Debounce direto no onChange: só atualiza o filtro de nome 400ms depois
   // que a pessoa parar de digitar, pra não disparar uma requisição a cada letra.
   function handleNomeChange(valor: string) {
     setNomeInput(valor);
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => setNomeDebounced(valor), 400);
+    debounceRef.current = setTimeout(() => mudarFiltro("nome", valor.trim().toLowerCase()), 400);
   }
 
-  const chave = JSON.stringify({ nome: nomeDebounced, tipo, geracao });
+  const chave = JSON.stringify({ nome: nomeUrl, tipo, geracao });
+  const [chaveInicial] = useState(chave);
 
   // Busca a primeira página sempre que os filtros mudam. Os setState só
   // acontecem dentro do callback da Promise (assíncrono), o que o React permite.
   useEffect(() => {
     let cancelado = false;
     searchPokemon({
-      nome: nomeDebounced || undefined,
+      nome: nomeUrl || undefined,
       tipo: tipo || undefined,
       geracao: geracao || undefined,
-      limit: PAGE_SIZE,
+      limit: chave === chaveInicial ? limiteInicial : PAGE_SIZE,
       offset: 0,
     })
       .then((data) => {
@@ -80,7 +112,7 @@ function Pokedex() {
     return () => {
       cancelado = true;
     };
-  }, [chave, nomeDebounced, tipo, geracao]);
+  }, [chave, chaveInicial, limiteInicial, nomeUrl, tipo, geracao]);
 
   const erroAtual = erro?.chave === chave ? erro.mensagem : null;
   const paginaAtual = pagina?.chave === chave ? pagina : null;
@@ -88,12 +120,39 @@ function Pokedex() {
   const total = paginaAtual?.total ?? 0;
   const loading = (!paginaAtual && !erroAtual) || carregandoMais;
 
+  // Voltando de uma ficha: devolve a rolagem pra onde a pessoa estava
+  useEffect(() => {
+    if (!paginaAtual) return;
+    let salvo: { busca: string; y: number } | null = null;
+    try {
+      salvo = JSON.parse(sessionStorage.getItem(CHAVE_ROLAGEM) ?? "null");
+      sessionStorage.removeItem(CHAVE_ROLAGEM);
+    } catch {
+      return;
+    }
+    if (salvo && salvo.busca === window.location.search) {
+      const y = salvo.y;
+      requestAnimationFrame(() => window.scrollTo({ top: y }));
+    }
+  }, [paginaAtual]);
+
+  function lembrarRolagem() {
+    try {
+      sessionStorage.setItem(
+        CHAVE_ROLAGEM,
+        JSON.stringify({ busca: window.location.search, y: window.scrollY })
+      );
+    } catch {
+      // sem sessionStorage (navegação privada restrita): só não restaura a rolagem
+    }
+  }
+
   async function carregarMais() {
     if (!paginaAtual) return;
     setCarregandoMais(true);
     try {
       const data = await searchPokemon({
-        nome: nomeDebounced || undefined,
+        nome: nomeUrl || undefined,
         tipo: tipo || undefined,
         geracao: geracao || undefined,
         limit: PAGE_SIZE,
@@ -104,6 +163,8 @@ function Pokedex() {
           ? { ...prev, resultados: [...prev.resultados, ...data.resultados], total: data.total }
           : prev
       );
+      // Guarda na URL quantos já estão na tela (até 100, o máximo de uma busca)
+      atualizarUrl({ mostrar: Math.min(100, paginaAtual.resultados.length + data.resultados.length) });
     } catch {
       setErro({ chave, mensagem: MENSAGEM_ERRO });
     } finally {
@@ -120,7 +181,7 @@ function Pokedex() {
           <h1 className="font-display text-4xl font-bold tracking-tight text-tinta">Pokédex</h1>
           <p className="mt-1 text-tinta-suave" aria-live="polite">
             {paginaAtual
-              ? `${total} Pokémon ${nomeDebounced || tipo || geracao ? "encontrados" : "registrados"}`
+              ? `${total} Pokémon ${nomeUrl || tipo || geracao ? "encontrados" : "registrados"}`
               : "Carregando registros…"}
           </p>
         </div>
@@ -138,7 +199,7 @@ function Pokedex() {
           className={`${campo} placeholder:text-tinta-suave/70`}
         />
         <label className="sr-only" htmlFor="filtro-tipo">Tipo</label>
-        <select id="filtro-tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} className={campo}>
+        <select id="filtro-tipo" value={tipo} onChange={(e) => mudarFiltro("tipo", e.target.value)} className={campo}>
           <option value="">Todos os tipos</option>
           {POKEMON_TYPES.map((t) => (
             <option key={t} value={t}>
@@ -147,7 +208,7 @@ function Pokedex() {
           ))}
         </select>
         <label className="sr-only" htmlFor="filtro-geracao">Geração</label>
-        <select id="filtro-geracao" value={geracao} onChange={(e) => setGeracao(e.target.value)} className={campo}>
+        <select id="filtro-geracao" value={geracao} onChange={(e) => mudarFiltro("geracao", e.target.value)} className={campo}>
           <option value="">Todas as gerações</option>
           {GENERATIONS.map((g) => (
             <option key={g.value} value={g.value}>
@@ -170,7 +231,7 @@ function Pokedex() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+      <div onClickCapture={lembrarRolagem} className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
         {resultados.map((p) => (
           <PokemonCard key={p.id} id={p.id} nome={p.nome} spriteUrl={p.sprite_url} tipos={p.tipos} />
         ))}
