@@ -11,6 +11,8 @@ import {
   getPokemonDetail,
   numeroDex,
   POKEMON_TYPES,
+  type Forma,
+  type NoEvolucao,
   type PokemonDetail,
 } from "@/lib/pokemon";
 import { efetividade, formatarMultiplicador } from "@/lib/type-chart";
@@ -117,6 +119,10 @@ export default function PokemonDetailPage() {
 
   const { pokemon } = atual;
   const cor = corDoTipo(pokemon.tipos[0]);
+  // Formas alternativas (Mega, Alola...) têm id 10001+: a numeração e a navegação usam a espécie
+  const numero = pokemon.especie_id ?? pokemon.id;
+  const nomeExibido = pokemon.nome_especie ?? pokemon.nome;
+  const forma = pokemon.rotulo_forma && pokemon.rotulo_forma !== "Normal" ? pokemon.rotulo_forma : null;
   const shinyDisponivel = semShiny !== pokemon.id;
   const mostrandoShiny = shinyDe === pokemon.id && shinyDisponivel;
   const totalStats = Object.values(pokemon.stats).reduce((a, b) => a + b, 0);
@@ -126,9 +132,9 @@ export default function PokemonDetailPage() {
   return (
     <article className="flex flex-col gap-8">
       <nav aria-label="Navegar entre Pokémon" className="flex items-center justify-between font-display text-sm font-semibold">
-        {pokemon.id > 1 ? (
-          <Link href={`/pokemon/${pokemon.id - 1}`} className={linkNav}>
-            ‹ {numeroDex(pokemon.id - 1)}
+        {numero > 1 ? (
+          <Link href={`/pokemon/${numero - 1}`} className={linkNav}>
+            ‹ {numeroDex(numero - 1)}
           </Link>
         ) : (
           <span />
@@ -136,8 +142,8 @@ export default function PokemonDetailPage() {
         <Link href="/pokemon" className={linkNav}>
           Voltar à Pokédex
         </Link>
-        <Link href={`/pokemon/${pokemon.id + 1}`} className={linkNav}>
-          {numeroDex(pokemon.id + 1)} ›
+        <Link href={`/pokemon/${numero + 1}`} className={linkNav}>
+          {numeroDex(numero + 1)} ›
         </Link>
       </nav>
 
@@ -179,9 +185,14 @@ export default function PokemonDetailPage() {
         {/* Ficha */}
         <div className="flex flex-col gap-6">
           <div>
-            <p className="font-display text-lg font-semibold text-tinta-suave">{numeroDex(pokemon.id)}</p>
+            <p className="flex items-center gap-2 font-display text-lg font-semibold text-tinta-suave">
+              {numeroDex(numero)}
+              {forma && (
+                <span className="rounded-full bg-tinta px-2.5 py-0.5 text-sm text-white">Forma {forma}</span>
+              )}
+            </p>
             <h1 className="font-display text-5xl font-bold capitalize leading-none tracking-tight text-tinta sm:text-6xl">
-              {pokemon.nome}
+              {nomeExibido}
             </h1>
             <div className="mt-4 flex gap-2">
               {pokemon.tipos.map((t) => (
@@ -253,8 +264,12 @@ export default function PokemonDetailPage() {
         <Fraquezas tipos={pokemon.tipos} />
       </div>
 
-      {pokemon.cadeia_evolucao.length > 1 && (
-        <Evolucao cadeia={pokemon.cadeia_evolucao} atual={pokemon.nome} />
+      {pokemon.formas && pokemon.formas.length > 1 && (
+        <Formas formas={pokemon.formas} atual={pokemon.nome} />
+      )}
+
+      {pokemon.arvore_evolucao && pokemon.arvore_evolucao.evolui_para.length > 0 && (
+        <Evolucao arvore={pokemon.arvore_evolucao} atual={nomeExibido} />
       )}
     </article>
   );
@@ -297,65 +312,109 @@ function Fraquezas({ tipos }: { tipos: string[] }) {
   );
 }
 
-/** Cadeia de evolução com miniaturas (busca o número de cada um pra montar o sprite). */
-function Evolucao({ cadeia, atual }: { cadeia: string[]; atual: string }) {
-  const chave = cadeia.join(">");
-  const [ids, setIds] = useState<{ chave: string; mapa: Record<string, number> } | null>(null);
+/** Estágios da árvore, nível por nível: [[Eevee], [Vaporeon, Jolteon, ...]] */
+function estagios(arvore: NoEvolucao): NoEvolucao[][] {
+  const niveis: NoEvolucao[][] = [];
+  let atuais = [arvore];
+  while (atuais.length > 0) {
+    niveis.push(atuais);
+    atuais = atuais.flatMap((n) => n.evolui_para);
+  }
+  return niveis;
+}
 
-  useEffect(() => {
-    let cancelado = false;
-    const nomes = chave.split(">");
-    Promise.all(nomes.map((n) => getPokemonDetail(n).catch(() => null))).then((detalhes) => {
-      if (cancelado) return;
-      const mapa: Record<string, number> = {};
-      detalhes.forEach((d) => {
-        if (d) mapa[d.nome] = d.id;
-      });
-      setIds({ chave, mapa });
-    });
-    return () => {
-      cancelado = true;
-    };
-  }, [chave]);
-
-  const mapa = ids?.chave === chave ? ids.mapa : {};
+/**
+ * Evolução completa, com ramificações (ex: Eevee) e a condição de cada etapa
+ * ("Nível 16", "Pedra do Fogo"...). Cada coluna é um estágio.
+ */
+function Evolucao({ arvore, atual }: { arvore: NoEvolucao; atual: string }) {
+  const niveis = estagios(arvore);
+  const ramificada = niveis.some((n) => n.length > 1);
 
   return (
     <section className="rounded-3xl bg-white p-4 ring-1 ring-tinta/10 sm:p-6">
-      <h2 className="mb-5 font-display text-xl font-semibold">Evolução</h2>
+      <h2 className="mb-1 font-display text-xl font-semibold">Evolução</h2>
+      <p className="mb-5 text-sm text-tinta-suave">
+        {ramificada ? "Evolui de formas diferentes dependendo da condição" : "Como cada estágio evolui"}
+      </p>
       <ol className="-mx-2 -my-1 flex items-center gap-1 overflow-x-auto px-2 py-1 sm:gap-4">
-        {cadeia.map((evo, i) => {
-          const id = mapa[evo];
-          const eAtual = evo === atual;
+        {niveis.map((nivel, i) => (
+          <li key={i} className="flex shrink-0 items-center gap-1 sm:gap-4">
+            {i > 0 && (
+              <span aria-hidden className="font-display text-xl text-tinta/30">
+                ›
+              </span>
+            )}
+            <ul
+              className={
+                nivel.length > 3
+                  ? "grid grid-cols-2 gap-1 sm:grid-cols-4 sm:gap-2"
+                  : "flex flex-col gap-1 sm:gap-2"
+              }
+            >
+              {nivel.map((no) => (
+                <li key={no.nome}>
+                  <CartaoEvolucao no={no} atual={no.nome === atual} />
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function CartaoEvolucao({ no, atual }: { no: NoEvolucao; atual: boolean }) {
+  return (
+    <Link
+      href={`/pokemon/${no.nome}`}
+      aria-current={atual ? "page" : undefined}
+      className={`flex w-20 flex-col items-center gap-1 rounded-2xl p-1.5 transition-colors sm:w-32 sm:p-3 ${
+        atual ? "bg-tela ring-2 ring-tinta" : "hover:bg-tela"
+      }`}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={SPRITE_URL(no.id)} alt="" className="size-14 object-contain sm:size-20" loading="lazy" />
+      <span className="font-display text-xs text-tinta-suave">{numeroDex(no.id)}</span>
+      <span className="w-full break-words text-center font-display text-[11px] font-semibold capitalize leading-tight sm:text-sm">
+        {no.nome}
+      </span>
+      {no.condicao && (
+        <span className="mt-0.5 rounded-full bg-tela-funda px-2 py-0.5 text-center text-[10px] leading-tight text-tinta-suave sm:text-xs">
+          {no.condicao}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+/** Formas alternativas do Pokémon: Mega, Gigantamax, regionais (Alola, Galar...). */
+function Formas({ formas, atual }: { formas: Forma[]; atual: string }) {
+  return (
+    <section className="rounded-3xl bg-white p-4 ring-1 ring-tinta/10 sm:p-6">
+      <h2 className="mb-1 font-display text-xl font-semibold">Formas</h2>
+      <p className="mb-5 text-sm text-tinta-suave">Versões com aparência, tipos ou stats diferentes</p>
+      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+        {formas.map((f) => {
+          const eAtual = f.nome === atual;
           return (
-            <li key={evo} className="flex shrink-0 items-center gap-1 sm:gap-4">
-              {i > 0 && (
-                <span aria-hidden className="font-display text-xl text-tinta/30">
-                  ›
-                </span>
-              )}
+            <li key={f.nome}>
               <Link
-                href={`/pokemon/${evo}`}
+                href={`/pokemon/${f.nome}`}
                 aria-current={eAtual ? "page" : undefined}
-                className={`flex w-20 flex-col items-center gap-1 rounded-2xl p-1.5 transition-colors sm:w-32 sm:p-3 ${
+                className={`flex flex-col items-center gap-1 rounded-2xl p-2 transition-colors sm:p-3 ${
                   eAtual ? "bg-tela ring-2 ring-tinta" : "hover:bg-tela"
                 }`}
               >
-                <span className="flex size-14 items-center justify-center sm:size-20">
-                  {id ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={SPRITE_URL(id)} alt="" className="size-14 object-contain sm:size-20" loading="lazy" />
-                  ) : (
-                    <span className="size-10 rounded-full bg-tela-funda sm:size-14" />
-                  )}
-                </span>
-                {id && <span className="font-display text-xs text-tinta-suave">{numeroDex(id)}</span>}
-                <span className="w-full break-words text-center font-display text-[11px] font-semibold capitalize leading-tight sm:text-sm">{evo}</span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={SPRITE_URL(f.id)} alt="" className="size-16 object-contain sm:size-20" loading="lazy" />
+                <span className="text-center font-display text-xs font-semibold sm:text-sm">{f.rotulo}</span>
               </Link>
             </li>
           );
         })}
-      </ol>
+      </ul>
     </section>
   );
 }

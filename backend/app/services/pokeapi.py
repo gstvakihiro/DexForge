@@ -173,25 +173,127 @@ def search_pokemon(
     return {"resultados": resultados, "total": total, "limit": limit, "offset": offset}
 
 
-def _parse_evolution_chain(chain_node: dict) -> list[str]:
+def _id_da_url(url: str) -> int:
+    """As URLs da PokéAPI terminam com o ID: ".../pokemon-species/133/" -> 133."""
+    return int(url.rstrip("/").split("/")[-1])
+
+
+# Nomes em português das pedras de evolução (os itens mais comuns nas evoluções)
+ITENS_EVOLUCAO = {
+    "fire-stone": "Pedra do Fogo",
+    "water-stone": "Pedra da Água",
+    "thunder-stone": "Pedra do Trovão",
+    "leaf-stone": "Pedra da Folha",
+    "moon-stone": "Pedra da Lua",
+    "sun-stone": "Pedra do Sol",
+    "shiny-stone": "Pedra Brilhante",
+    "dusk-stone": "Pedra do Crepúsculo",
+    "dawn-stone": "Pedra da Alvorada",
+    "ice-stone": "Pedra de Gelo",
+}
+
+
+def _descrever_condicao(detalhes: list[dict]) -> str | None:
     """
-    Percorre a cadeia de evolução e devolve os nomes em ordem.
-    Simplificação: em casos de evolução ramificada (ex: Eevee), seguimos
-    só o primeiro caminho — cobrir todos os ramos fica pra uma iteração futura.
+    Resume COMO um Pokémon evolui, em português curto ("Nível 16", "Pedra do Fogo", "Troca").
+    A PokéAPI descreve isso com vários campos; cobrimos os casos mais comuns e
+    usamos um texto genérico pros casos raros.
     """
-    nomes = [chain_node["species"]["name"]]
-    proximo = chain_node.get("evolves_to")
-    if proximo:
-        nomes.extend(_parse_evolution_chain(proximo[0]))
+    if not detalhes:
+        return None
+    d = detalhes[0]
+    gatilho = (d.get("trigger") or {}).get("name")
+
+    if gatilho == "level-up":
+        if d.get("min_level"):
+            return f"Nível {d['min_level']}"
+        if d.get("min_happiness"):
+            periodo = {"day": " (de dia)", "night": " (à noite)"}.get(d.get("time_of_day") or "", "")
+            return f"Amizade alta{periodo}"
+        if d.get("min_affection"):
+            return "Afeição alta"
+        if d.get("known_move_type"):
+            return "Sabendo um golpe especial"
+        if d.get("location"):
+            return "Subir de nível em local especial"
+        return "Subir de nível"
+    if gatilho == "use-item":
+        item = (d.get("item") or {}).get("name", "")
+        return ITENS_EVOLUCAO.get(item, "Usar um item")
+    if gatilho == "trade":
+        return "Troca segurando item" if d.get("held_item") else "Troca"
+    return "Condição especial"
+
+
+def _parse_evolution_tree(no: dict) -> dict:
+    """Árvore completa de evolução, com TODOS os ramos (ex: as 8 evoluções do Eevee)."""
+    return {
+        "nome": no["species"]["name"],
+        "id": _id_da_url(no["species"]["url"]),
+        "condicao": _descrever_condicao(no.get("evolution_details") or []),
+        "evolui_para": [_parse_evolution_tree(filho) for filho in no.get("evolves_to") or []],
+    }
+
+
+def _primeiro_caminho(arvore: dict) -> list[str]:
+    """Versão simplificada (só o primeiro ramo), mantida por compatibilidade."""
+    nomes = [arvore["nome"]]
+    if arvore["evolui_para"]:
+        nomes.extend(_primeiro_caminho(arvore["evolui_para"][0]))
     return nomes
+
+
+# Formas que não interessam na ficha (versões de evento/figurino, sem diferença de jogo)
+_FORMAS_IGNORADAS = ("-totem", "-cap", "-starter", "-cosplay", "-rock-star", "-belle",
+                     "-pop-star", "-phd", "-libre")
+
+_ROTULOS_FORMA = {
+    "mega": "Mega",
+    "gmax": "Gigantamax",
+    "alola": "Alola",
+    "galar": "Galar",
+    "hisui": "Hisui",
+    "paldea": "Paldea",
+    "primal": "Primal",
+    "x": "X",
+    "y": "Y",
+}
+
+
+def rotulo_da_forma(nome_forma: str, nome_especie: str) -> str:
+    """'charizard-mega-x' -> 'Mega X'; 'vulpix-alola' -> 'Alola'; forma padrão -> 'Normal'."""
+    sufixo = nome_forma.removeprefix(nome_especie).strip("-")
+    if not sufixo:
+        return "Normal"
+    return " ".join(_ROTULOS_FORMA.get(p, p.capitalize()) for p in sufixo.split("-"))
+
+
+def _formas(species_data: dict) -> list[dict]:
+    formas = []
+    for v in species_data.get("varieties") or []:
+        nome = v["pokemon"]["name"]
+        if any(ignorar in nome for ignorar in _FORMAS_IGNORADAS):
+            continue
+        formas.append(
+            {
+                "nome": nome,
+                "id": _id_da_url(v["pokemon"]["url"]),
+                "rotulo": rotulo_da_forma(nome, species_data["name"]),
+                "padrao": bool(v.get("is_default")),
+            }
+        )
+    return formas
 
 
 def get_pokemon_detail(identifier: str) -> dict | None:
     """
     Busca os detalhes completos de um Pokémon, por nome ou por ID.
+    Aceita também formas alternativas (ex: "charizard-mega-x", "vulpix-alola").
     Devolve None se não existir.
     """
-    cache_key = f"pokeapi:detail:{identifier.lower()}"
+    # "v2" no nome da chave: o formato mudou (árvore de evolução + formas),
+    # então ignoramos o que ficou guardado no formato antigo
+    cache_key = f"pokeapi:detail:v2:{identifier.lower()}"
     cached = _cache_get(cache_key)
     if cached:
         return cached
@@ -201,10 +303,12 @@ def get_pokemon_detail(identifier: str) -> dict | None:
     except httpx.HTTPStatusError:
         return None
 
-    # Busca a cadeia de evolução (precisa de duas chamadas extras: species -> evolution-chain)
+    # Espécie (formas, número da Pokédex) e cadeia de evolução: duas chamadas extras
     species_data = _fetch_json(data["species"]["url"])
-    evolution_data = _fetch_json(species_data["evolution_chain"]["url"])
-    cadeia_evolucao = _parse_evolution_chain(evolution_data["chain"])
+    arvore = None
+    if species_data.get("evolution_chain"):
+        evolution_data = _fetch_json(species_data["evolution_chain"]["url"])
+        arvore = _parse_evolution_tree(evolution_data["chain"])
 
     artwork_url = (
         data.get("sprites", {})
@@ -217,6 +321,10 @@ def get_pokemon_detail(identifier: str) -> dict | None:
     detail = {
         "id": data["id"],
         "nome": data["name"],
+        # Formas alternativas têm ID próprio (10001+); a espécie guarda o número "de verdade"
+        "especie_id": species_data["id"],
+        "nome_especie": species_data["name"],
+        "rotulo_forma": rotulo_da_forma(data["name"], species_data["name"]),
         "altura": data["height"],
         "peso": data["weight"],
         "tipos": [t["type"]["name"] for t in data["types"]],
@@ -224,7 +332,9 @@ def get_pokemon_detail(identifier: str) -> dict | None:
         "sprite_url": SPRITE_URL_TEMPLATE.format(id=data["id"]),
         "artwork_url": artwork_url,
         "cry_url": cry_url,
-        "cadeia_evolucao": cadeia_evolucao,
+        "cadeia_evolucao": _primeiro_caminho(arvore) if arvore else [data["name"]],
+        "arvore_evolucao": arvore,
+        "formas": _formas(species_data),
     }
 
     _cache_set(cache_key, detail, TTL_DETAIL)

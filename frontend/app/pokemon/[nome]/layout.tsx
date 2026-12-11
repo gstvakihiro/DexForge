@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { buscarPokemonNoServidor, capitalizar } from "@/lib/pokeapi-servidor";
+import { buscarPokemonNoServidor, nomeLegivel, ULTIMO_NUMERO_POKEDEX } from "@/lib/pokeapi-servidor";
 import { nomeDoTipo, numeroDex } from "@/lib/pokemon";
 
 /**
@@ -18,8 +18,9 @@ export async function generateMetadata({
     return { title: "Pokémon não encontrado | DexForge" };
   }
 
-  const titulo = `${capitalizar(pokemon.nome)} | DexForge`;
-  const descricao = `${numeroDex(pokemon.id)} · Tipo ${pokemon.tipos.map(nomeDoTipo).join(" e ")}. Stats, fraquezas e evolução no DexForge.`;
+  const titulo = `${nomeLegivel(pokemon.nome)} | DexForge`;
+  const numero = pokemon.id < ULTIMO_NUMERO_POKEDEX ? `${numeroDex(pokemon.id)} · ` : "";
+  const descricao = `${numero}Tipo ${pokemon.tipos.map(nomeDoTipo).join(" e ")}. Stats, fraquezas e evolução no DexForge.`;
 
   return {
     title: titulo,

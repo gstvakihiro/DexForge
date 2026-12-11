@@ -29,6 +29,28 @@ export interface PokemonDetail {
   artwork_url: string | null;
   cry_url: string | null;
   cadeia_evolucao: string[];
+  /** Número da Pokédex da espécie (formas alternativas têm id 10001+) */
+  especie_id?: number;
+  nome_especie?: string;
+  /** "Normal", "Mega X", "Alola"... */
+  rotulo_forma?: string;
+  arvore_evolucao?: NoEvolucao | null;
+  formas?: Forma[];
+}
+
+export interface NoEvolucao {
+  nome: string;
+  id: number;
+  /** Como chega nesse estágio: "Nível 16", "Pedra do Fogo", "Troca"... */
+  condicao: string | null;
+  evolui_para: NoEvolucao[];
+}
+
+export interface Forma {
+  nome: string;
+  id: number;
+  rotulo: string;
+  padrao: boolean;
 }
 
 export interface SearchFilters {

@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { CORES, TAMANHO_OG, TopoAparelho, carregarFontes } from "@/lib/og";
-import { buscarPokemonNoServidor, capitalizar } from "@/lib/pokeapi-servidor";
+import { buscarPokemonNoServidor, nomeLegivel, ULTIMO_NUMERO_POKEDEX } from "@/lib/pokeapi-servidor";
 import { corDoTextoSobreTipo, corDoTipo, nomeDoTipo, numeroDex } from "@/lib/pokemon";
 
 // Imagem da prévia ao compartilhar o link de um Pokémon
@@ -75,11 +75,11 @@ export default async function Image({ params }: { params: Promise<{ nome: string
             {pokemon ? (
               <div style={{ display: "flex", flexDirection: "column" }}>
                 <div style={{ fontSize: 34, fontWeight: 600, color: "#56655e", display: "flex" }}>
-                  {numeroDex(pokemon.id)}
+                  {pokemon.id < ULTIMO_NUMERO_POKEDEX ? numeroDex(pokemon.id) : "Forma alternativa"}
                 </div>
                 <div
                   style={{
-                    fontSize: pokemon.nome.length > 12 ? 64 : 84,
+                    fontSize: nomeLegivel(pokemon.nome).length > 16 ? 54 : nomeLegivel(pokemon.nome).length > 11 ? 64 : 84,
                     fontWeight: 700,
                     color: CORES.tinta,
                     lineHeight: 1,
@@ -87,7 +87,7 @@ export default async function Image({ params }: { params: Promise<{ nome: string
                     display: "flex",
                   }}
                 >
-                  {capitalizar(pokemon.nome)}
+                  {nomeLegivel(pokemon.nome)}
                 </div>
                 <div style={{ display: "flex", gap: 14, marginTop: 26 }}>
                   {pokemon.tipos.map((t) => (

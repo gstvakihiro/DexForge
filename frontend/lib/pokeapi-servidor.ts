@@ -44,3 +44,14 @@ export async function buscarPokemonNoServidor(identificador: string): Promise<Po
 export function capitalizar(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
+
+/** "charizard-mega-x" -> "Charizard Mega X" (nomes de formas vêm com hífens) */
+export function nomeLegivel(nome: string): string {
+  return nome
+    .split("-")
+    .map((p) => (p.length <= 1 ? p.toUpperCase() : capitalizar(p)))
+    .join(" ");
+}
+
+/** IDs acima disso são formas alternativas, não números da Pokédex */
+export const ULTIMO_NUMERO_POKEDEX = 10000;
