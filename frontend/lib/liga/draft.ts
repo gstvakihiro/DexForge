@@ -6,7 +6,7 @@
  */
 
 import { POKEMON_TYPES } from "@/lib/pokemon";
-import { type Aleatorio, embaralhar, sortearPonderado } from "./aleatorio";
+import { aleatorioDe, embaralhar, sortearPonderado } from "./aleatorio";
 import { POKEMON, type PokemonLiga } from "./dados";
 
 export const TAMANHO_TIME = 6;
@@ -22,8 +22,12 @@ export type EtapaDraft =
   | { etapa: "completo" };
 
 export interface Draft {
+  /** Define todos os sorteios: a mesma semente e as mesmas escolhas dão as mesmas opções */
+  semente: number;
   time: PokemonLiga[];
   rerolls: number;
+  /** Quantas vezes já se sorteou nesta rodada (muda a cada reroll) */
+  sorteio: number;
   atual: EtapaDraft;
 }
 
@@ -32,13 +36,15 @@ function disponiveisDoTipo(tipo: string, time: PokemonLiga[]): PokemonLiga[] {
   return POKEMON.filter((p) => p.tipos.includes(tipo) && !usados.has(p.id));
 }
 
-function sortearTipos(rng: Aleatorio, time: PokemonLiga[]): EtapaDraft {
+function sortearTipos(semente: number, time: PokemonLiga[], sorteio: number): EtapaDraft {
+  const rng = aleatorioDe(semente, "tipos", time.length, sorteio);
   // Só tipos que ainda têm Pokémon suficientes pra montar as 3 opções
   const validos = POKEMON_TYPES.filter((t) => disponiveisDoTipo(t, time).length >= OPCOES_DE_POKEMON);
   return { etapa: "tipos", opcoes: embaralhar(rng, validos).slice(0, OPCOES_DE_TIPO) };
 }
 
-function sortearPokemon(rng: Aleatorio, tipo: string, time: PokemonLiga[]): EtapaDraft {
+function sortearPokemon(semente: number, tipo: string, time: PokemonLiga[], sorteio: number): EtapaDraft {
+  const rng = aleatorioDe(semente, "pokemon", time.length, tipo, sorteio);
   const opcoes = sortearPonderado(
     rng,
     disponiveisDoTipo(tipo, time),
@@ -48,16 +54,16 @@ function sortearPokemon(rng: Aleatorio, tipo: string, time: PokemonLiga[]): Etap
   return { etapa: "pokemon", tipo, opcoes };
 }
 
-export function novoDraft(rng: Aleatorio): Draft {
-  return { time: [], rerolls: REROLLS, atual: sortearTipos(rng, []) };
+export function novoDraft(semente: number): Draft {
+  return { semente, time: [], rerolls: REROLLS, sorteio: 0, atual: sortearTipos(semente, [], 0) };
 }
 
-export function escolherTipo(draft: Draft, tipo: string, rng: Aleatorio): Draft {
+export function escolherTipo(draft: Draft, tipo: string): Draft {
   if (draft.atual.etapa !== "tipos" || !draft.atual.opcoes.includes(tipo)) return draft;
-  return { ...draft, atual: sortearPokemon(rng, tipo, draft.time) };
+  return { ...draft, atual: sortearPokemon(draft.semente, tipo, draft.time, draft.sorteio) };
 }
 
-export function escolherPokemon(draft: Draft, id: number, rng: Aleatorio): Draft {
+export function escolherPokemon(draft: Draft, id: number): Draft {
   if (draft.atual.etapa !== "pokemon") return draft;
   const escolhido = draft.atual.opcoes.find((p) => p.id === id);
   if (!escolhido) return draft;
@@ -65,16 +71,18 @@ export function escolherPokemon(draft: Draft, id: number, rng: Aleatorio): Draft
   return {
     ...draft,
     time,
-    atual: time.length >= TAMANHO_TIME ? { etapa: "completo" } : sortearTipos(rng, time),
+    sorteio: 0,
+    atual: time.length >= TAMANHO_TIME ? { etapa: "completo" } : sortearTipos(draft.semente, time, 0),
   };
 }
 
 /** Sorteia de novo as opções da etapa atual (tipos ou Pokémon), se ainda houver rerolls. */
-export function reroll(draft: Draft, rng: Aleatorio): Draft {
+export function reroll(draft: Draft): Draft {
   if (draft.rerolls <= 0 || draft.atual.etapa === "completo") return draft;
+  const sorteio = draft.sorteio + 1;
   const atual =
     draft.atual.etapa === "tipos"
-      ? sortearTipos(rng, draft.time)
-      : sortearPokemon(rng, draft.atual.tipo, draft.time);
-  return { ...draft, rerolls: draft.rerolls - 1, atual };
+      ? sortearTipos(draft.semente, draft.time, sorteio)
+      : sortearPokemon(draft.semente, draft.atual.tipo, draft.time, sorteio);
+  return { ...draft, rerolls: draft.rerolls - 1, sorteio, atual };
 }

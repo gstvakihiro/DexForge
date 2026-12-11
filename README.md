@@ -39,7 +39,7 @@ comparador, team builder, painel e conquistas — projeto de portfólio full sta
     </td>
     <td width="50%">
       <img src="docs/img/painel.webp" alt="Painel com progresso e conquistas" />
-      <p><b>Painel e conquistas</b> — progresso por geração e por tipo, atividade recente e 13 conquistas com aviso ao desbloquear.</p>
+      <p><b>Painel e conquistas</b> — progresso por geração e por tipo, atividade recente e 18 conquistas com aviso ao desbloquear.</p>
     </td>
   </tr>
   <tr>
@@ -63,6 +63,10 @@ um entre três Pokémon daquele tipo (lendários aparecem raramente, e dá para 
 3 vezes). Com o time montado, enfrenta 5 adversários cada vez mais fortes, do Rival ao Campeão,
 em batalhas animadas golpe a golpe numa arena em pixel art: cada adversário tem seu salão,
 na cor do tipo dele, e o Campeão luta num salão roxo e dourado. Uma derrota encerra a liga.
+Na **Liga do Dia**, todo mundo recebe os mesmos sorteios e adversários e só vale a primeira
+tentativa; o resultado se compartilha com uma trilha de quadradinhos (🟩🟩🟩🟥⬛) e um link
+cuja prévia mostra o time e até onde a pessoa chegou. Com login, o recorde fica na conta e
+a Liga libera 5 conquistas.
 
 Também tem **modo escuro** (segue o tema do sistema, com um interruptor no topo do aparelho),
 login com Google, prévia com imagem ao compartilhar links (inclusive uma por Pokémon)
@@ -107,6 +111,9 @@ Algumas decisões que valem destacar:
 - **Locais sem dezenas de chamadas extras.** A PokéAPI só informa a área de encontro; uma tabela
   gerada a partir dos dados públicos dela (`backend/scripts/gerar_locais.py`) traduz cada área em
   local e região, sem 2 chamadas a mais por área.
+- **Liga do Dia justa.** Cada sorteio tem a própria semente (dia + rodada + tipo + nº de
+  rerolls), então quem chega à mesma etapa vê as mesmas opções mesmo tendo escolhido diferente
+  antes. No banco, um índice único parcial garante uma tentativa por pessoa por dia.
 - **Liga sem servidor e testável.** O jogo roda inteiro no navegador, com os stats das 1025
   espécies numa tabela de 99 KB (`frontend/scripts/gerar_dados_liga.py`). Todo sorteio usa um
   gerador com semente, então a mesma semente repete a partida, e a dificuldade foi calibrada

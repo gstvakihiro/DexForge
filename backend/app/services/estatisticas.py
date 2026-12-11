@@ -12,6 +12,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app.models.liga import PARTIDAS_DA_LIGA, LigaResultado
 from app.models.team import Team
 from app.models.user import User
 from app.models.user_pokemon import UserPokemon
@@ -40,6 +41,11 @@ class Estatisticas:
     times: int = 0
     maior_time: int = 0
     marcacoes: list[UserPokemon] = field(default_factory=list)
+    # Liga
+    ligas_jogadas: int = 0
+    melhor_liga: int = 0
+    titulos_sem_reroll: int = 0
+    titulos_do_dia: int = 0
 
     @property
     def capturados(self) -> int:
@@ -88,6 +94,16 @@ def calcular(db: Session, user: User) -> Estatisticas:
             est.capturados_ids.add(m.pokemon_id)
             for t in m.tipos or []:
                 est.tipos_capturados[t] += 1
+    ligas = db.execute(
+        select(LigaResultado.modo, LigaResultado.vitorias, LigaResultado.rerolls_usados).where(
+            LigaResultado.user_id == user.id
+        )
+    ).all()
+    est.ligas_jogadas = len(ligas)
+    est.melhor_liga = max((v for _, v, _ in ligas), default=0)
+    est.titulos_sem_reroll = sum(1 for _, v, r in ligas if v == PARTIDAS_DA_LIGA and r == 0)
+    est.titulos_do_dia = sum(1 for m, v, _ in ligas if m == "dia" and v == PARTIDAS_DA_LIGA)
+
     est.times = len(times)
     est.maior_time = max((len(t.membros) for t in times), default=0)
     return est

@@ -1,14 +1,26 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { getGoogleLoginUrl } from "@/lib/auth";
+import { checarConquistas } from "@/lib/dashboard";
+import { useLogado } from "@/lib/use-logado";
 import Link from "next/link";
 import { ItemOrdenavel, ListaOrdenavel, mover as moverNaLista } from "@/components/ordenavel";
 import TipoBadge from "@/components/ui/tipo-badge";
 import { corDoTextoSobreTipo, corDoTipo, nomeDoTipo, numeroDex } from "@/lib/pokemon";
-import { type Aleatorio, criarAleatorio, novaSemente } from "@/lib/liga/aleatorio";
+import { novaSemente } from "@/lib/liga/aleatorio";
+import { obterRecorde, type RecordeLiga, registrarResultado } from "@/lib/liga/api";
+import { guardarResultadoDoDia, useLigaDeHoje } from "@/lib/liga/historico";
+import {
+  codificarResultado,
+  diaCurto,
+  type Modo,
+  type ResultadoCompartilhado,
+  sementeDoDia,
+} from "@/lib/liga/modo";
 import { type EventoGolpe, type Lado, type ResultadoBatalha, simularBatalha } from "@/lib/liga/batalha";
 import Arena from "./arena";
-import { artwork, type PokemonLiga, total } from "@/lib/liga/dados";
+import { artwork, POR_ID, type PokemonLiga, total } from "@/lib/liga/dados";
 import {
   type Draft,
   escolherPokemon,
@@ -18,7 +30,17 @@ import {
   reroll,
   TAMANHO_TIME,
 } from "@/lib/liga/draft";
-import { type Adversario, gerarLiga } from "@/lib/liga/liga";
+import { type Adversario, aleatorioDaBatalha, ESTAGIOS, gerarLiga } from "@/lib/liga/liga";
+
+/** O que identifica uma liga: o modo e a semente de onde saem todos os sorteios. */
+interface Partida {
+  modo: Modo;
+  semente: number;
+  /** Só na Liga do Dia */
+  dia: string | null;
+}
+
+type Salvamento = "salvando" | "salvo" | "ja-tinha" | "erro" | "sem-login";
 
 type Fase =
   | { fase: "inicio" }
@@ -33,7 +55,14 @@ type Fase =
       partida: number;
       batalha: ResultadoBatalha | null;
     }
-  | { fase: "fim"; time: PokemonLiga[]; rerollsUsados: number; adversarios: Adversario[]; vitorias: number };
+  | {
+      fase: "fim";
+      time: PokemonLiga[];
+      rerollsUsados: number;
+      adversarios: Adversario[];
+      vitorias: number;
+      salvamento: Salvamento;
+    };
 
 function sprite(id: number) {
   return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
@@ -47,18 +76,14 @@ function rotuloAdversario(a: Adversario) {
   return a.tipo ? `${a.titulo} de ${nomeDoTipo(a.tipo)}` : a.titulo;
 }
 
-export default function Jogo() {
-  const rng = useRef<Aleatorio | null>(null);
+export default function Jogo({ compartilhado }: { compartilhado: ResultadoCompartilhado | null }) {
+  const [partida, setPartida] = useState<Partida | null>(null);
   const [estado, setEstado] = useState<Fase>({ fase: "inicio" });
+  const logado = useLogado();
 
-  function aleatorio(): Aleatorio {
-    if (!rng.current) rng.current = criarAleatorio(novaSemente());
-    return rng.current;
-  }
-
-  function comecar() {
-    rng.current = criarAleatorio(novaSemente());
-    setEstado({ fase: "draft", draft: novoDraft(rng.current) });
+  function comecar(nova: Partida) {
+    setPartida(nova);
+    setEstado({ fase: "draft", draft: novoDraft(nova.semente) });
     window.scrollTo({ top: 0 });
   }
 
@@ -70,16 +95,42 @@ export default function Jogo() {
     }
   }
 
-  if (estado.fase === "inicio") return <Inicio onComecar={comecar} />;
+  /** Guarda o resultado: no navegador (Liga do Dia) e na conta, se estiver logado. */
+  function guardar(p: Partida, time: PokemonLiga[], vitorias: number, rerollsUsados: number) {
+    if (p.modo === "dia" && p.dia) {
+      guardarResultadoDoDia(p.dia, { vitorias, rerolls: rerollsUsados, ids: time.map((x) => x.id) });
+    }
+    if (!logado) return "sem-login" as const;
+    const marcar = (salvamento: Salvamento) =>
+      setEstado((e) => (e.fase === "fim" ? { ...e, salvamento } : e));
+    registrarResultado({
+      modo: p.modo,
+      dia: p.dia,
+      vitorias,
+      rerolls_usados: rerollsUsados,
+      pokemon_ids: time.map((x) => x.id),
+    })
+      .then((r) => {
+        marcar(r.registrado ? "salvo" : "ja-tinha");
+        checarConquistas();
+      })
+      .catch(() => marcar("erro"));
+    return "salvando" as const;
+  }
+
+  if (estado.fase === "inicio" || !partida) {
+    return <Inicio compartilhado={compartilhado} logado={logado} onComecar={comecar} />;
+  }
 
   if (estado.fase === "draft") {
     const d = estado.draft;
     return (
       <TelaDraft
         draft={d}
-        onTipo={(t) => atualizarDraft(escolherTipo(d, t, aleatorio()))}
-        onPokemon={(id) => atualizarDraft(escolherPokemon(d, id, aleatorio()))}
-        onReroll={() => atualizarDraft(reroll(d, aleatorio()))}
+        partida={partida}
+        onTipo={(t) => atualizarDraft(escolherTipo(d, t))}
+        onPokemon={(id) => atualizarDraft(escolherPokemon(d, id))}
+        onReroll={() => atualizarDraft(reroll(d))}
       />
     );
   }
@@ -94,7 +145,7 @@ export default function Jogo() {
             fase: "liga",
             time: estado.time,
             rerollsUsados: estado.rerollsUsados,
-            adversarios: gerarLiga(aleatorio()),
+            adversarios: gerarLiga(partida.semente),
             partida: 0,
             batalha: null,
           });
@@ -114,7 +165,10 @@ export default function Jogo() {
         partida={estado.partida}
         batalha={estado.batalha}
         onLutar={() =>
-          setEstado({ ...estado, batalha: simularBatalha(estado.time, adversario.time, aleatorio()) })
+          setEstado({
+            ...estado,
+            batalha: simularBatalha(estado.time, adversario.time, aleatorioDaBatalha(partida.semente, estado.partida)),
+          })
         }
         onSeguir={() => {
           const venceu = estado.batalha?.vencedor === "jogador";
@@ -122,12 +176,14 @@ export default function Jogo() {
           if (venceu && !ultima) {
             setEstado({ ...estado, partida: estado.partida + 1, batalha: null });
           } else {
+            const vitorias = estado.partida + (venceu ? 1 : 0);
             setEstado({
               fase: "fim",
               time: estado.time,
               rerollsUsados: estado.rerollsUsados,
               adversarios: estado.adversarios,
-              vitorias: estado.partida + (venceu ? 1 : 0),
+              vitorias,
+              salvamento: guardar(partida, estado.time, vitorias, estado.rerollsUsados),
             });
           }
           window.scrollTo({ top: 0 });
@@ -136,28 +192,254 @@ export default function Jogo() {
     );
   }
 
-  return <TelaFim {...estado} onDeNovo={comecar} />;
+  return (
+    <TelaFim
+      {...estado}
+      partida={partida}
+      onLivre={() => comecar({ modo: "livre", semente: novaSemente(), dia: null })}
+      onInicio={() => {
+        setEstado({ fase: "inicio" });
+        window.scrollTo({ top: 0 });
+      }}
+    />
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Resultado: textos e compartilhamento                                */
+/* ------------------------------------------------------------------ */
+
+const ARTIGO: Record<string, string> = { "Elite dos Quatro": "na" };
+
+function tituloDoResultado(vitorias: number) {
+  if (vitorias >= ESTAGIOS.length) return "Campeão da liga!";
+  const parou = ESTAGIOS[vitorias].titulo;
+  return `Parou ${ARTIGO[parou] ?? "no"} ${parou}`;
+}
+
+/** "foi campeão" ou "parou no Mestre da Elite", pra usar no meio de uma frase */
+function fraseDoResultado(vitorias: number) {
+  if (vitorias >= ESTAGIOS.length) return "foi campeão";
+  const parou = ESTAGIOS[vitorias].titulo;
+  return `parou ${ARTIGO[parou] ?? "no"} ${parou}`;
+}
+
+/** 🟩🟩🟩🟥⬛: uma casa por partida, como nos jogos diários */
+function trilhaEmoji(vitorias: number) {
+  return ESTAGIOS.map((_, i) => (i < vitorias ? "🟩" : i === vitorias ? "🟥" : "⬛")).join("") +
+    (vitorias >= ESTAGIOS.length ? " 🏆" : "");
+}
+
+function BotaoCompartilhar({
+  modo,
+  dia,
+  vitorias,
+  rerolls,
+  time,
+  className,
+}: {
+  modo: Modo;
+  dia: string | null;
+  vitorias: number;
+  rerolls: number;
+  time: PokemonLiga[];
+  className?: string;
+}) {
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  async function compartilhar() {
+    const codigo = codificarResultado({ modo, dia, vitorias, rerolls, time });
+    const url = `${window.location.origin}/liga?r=${codigo}`;
+    const cabecalho = modo === "dia" && dia ? `Liga do Dia DexForge ${diaCurto(dia)}` : "Liga DexForge";
+    const texto = `${cabecalho}\n${trilhaEmoji(vitorias)}\n${
+      vitorias >= ESTAGIOS.length ? "Fui campeão" : `Venci ${vitorias} de 5`
+    } com ${time.map(nome).join(", ")}.`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: cabecalho, text: texto, url });
+        return;
+      }
+      await navigator.clipboard.writeText(`${texto}\n${url}`);
+      setAviso("Resultado copiado. É só colar onde quiser.");
+    } catch (e) {
+      // Fechar a janela de compartilhar não é erro
+      if (e instanceof DOMException && e.name === "AbortError") return;
+      setAviso("Não deu pra copiar. Tente de novo.");
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={compartilhar}
+        className={`rounded-xl border-2 border-tinta bg-painel px-5 py-2.5 font-display font-semibold text-tinta hover:bg-tela ${className ?? ""}`}
+      >
+        Compartilhar resultado
+      </button>
+      {aviso && (
+        <p role="status" className="text-sm text-tinta-suave">
+          {aviso}
+        </p>
+      )}
+    </>
+  );
+}
+
+function FileiraDoTime({ time }: { time: PokemonLiga[] }) {
+  return (
+    <ul className="flex flex-wrap gap-1">
+      {time.map((p) => (
+        <li key={p.id} title={nome(p)} className="size-11 rounded-lg bg-tela">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={sprite(p.id)} alt={nome(p)} className="size-full object-contain [image-rendering:pixelated]" />
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /* ------------------------------------------------------------------ */
 /* Início                                                              */
 /* ------------------------------------------------------------------ */
 
-function Inicio({ onComecar }: { onComecar: () => void }) {
+function textoDoRecorde(r: RecordeLiga) {
+  if (r.ligas_jogadas === 0) return "Você ainda não jogou nenhuma liga com a sua conta.";
+  const melhor = r.melhor >= ESTAGIOS.length ? "campeão" : `${r.melhor} de 5 vitórias`;
+  const titulos = r.titulos === 1 ? "1 título" : `${r.titulos} títulos`;
+  const ligas = r.ligas_jogadas === 1 ? "1 liga jogada" : `${r.ligas_jogadas} ligas jogadas`;
+  return `Seu recorde: ${melhor}. ${titulos}, ${ligas}.`;
+}
+
+function Inicio({
+  compartilhado,
+  logado,
+  onComecar,
+}: {
+  compartilhado: ResultadoCompartilhado | null;
+  logado: boolean;
+  onComecar: (p: Partida) => void;
+}) {
+  const local = useLigaDeHoje();
+  const [recorde, setRecorde] = useState<RecordeLiga | null>(null);
+
+  useEffect(() => {
+    if (!logado) return;
+    let cancelado = false;
+    obterRecorde()
+      .then((r) => {
+        if (!cancelado) setRecorde(r);
+      })
+      .catch(() => {});
+    return () => {
+      cancelado = true;
+    };
+  }, [logado]);
+
+  // Liga do Dia já jogada: neste navegador ou (com login) em outro aparelho
+  const hoje = local?.hoje ?? null;
+  const daConta = logado && recorde && recorde.hoje === hoje ? recorde.resultado_de_hoje : null;
+  const jogadaHoje = local?.resultado
+    ? local.resultado
+    : daConta
+      ? { vitorias: daConta.vitorias, rerolls: daConta.rerolls_usados, ids: daConta.pokemon_ids }
+      : null;
+  const timeDeHoje = jogadaHoje?.ids.map((id) => POR_ID.get(id)).filter((p): p is PokemonLiga => !!p) ?? [];
+
   const passos = [
     { titulo: "Escolha um tipo", texto: "A cada rodada, três tipos são sorteados. Você fica com um deles." },
     { titulo: "Escolha um Pokémon", texto: "Aparecem três Pokémon daquele tipo. Lendários são raros." },
     { titulo: "Enfrente a liga", texto: "Cinco adversários, cada um mais forte. Perdeu uma, acabou." },
   ];
+
+  const livre = () => onComecar({ modo: "livre", semente: novaSemente(), dia: null });
+
   return (
     <div className="mx-auto max-w-3xl">
+      {compartilhado && (
+        <section
+          aria-label="Resultado compartilhado"
+          className="mb-8 rounded-2xl border-2 border-tinta bg-painel p-4 sm:p-5"
+        >
+          <p className="font-display text-sm font-semibold text-tinta-suave">
+            {compartilhado.modo === "dia" && compartilhado.dia
+              ? `Liga do Dia ${diaCurto(compartilhado.dia)}`
+              : "Liga livre"}
+          </p>
+          <p className="mt-1 font-display text-2xl font-bold text-tinta">
+            Alguém {fraseDoResultado(compartilhado.vitorias)}
+          </p>
+          <p className="mt-1 text-lg" aria-label={`${compartilhado.vitorias} de 5 vitórias`}>
+            {trilhaEmoji(compartilhado.vitorias)}
+          </p>
+          <div className="mt-3">
+            <FileiraDoTime time={compartilhado.time} />
+          </div>
+          <p className="mt-3 text-sm text-tinta-suave">Consegue ir mais longe? Monte o seu time abaixo.</p>
+        </section>
+      )}
+
       <h1 className="font-display text-4xl font-bold tracking-tight text-tinta sm:text-5xl">Liga DexForge</h1>
       <p className="mt-3 max-w-xl text-tinta-suave">
         Monte um time de 6 em seis rodadas de sorteio e tente chegar ao fim da liga. Você tem {REROLLS} chances de
         sortear de novo quando não gostar das opções.
       </p>
 
-      <ol className="mt-8 grid gap-3 sm:grid-cols-3">
+
+      {/* Liga do Dia */}
+      <section className="mt-6 rounded-2xl bg-moldura p-5 text-white sm:p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-2xl font-bold">Liga do Dia</h2>
+          {hoje && <span className="font-display text-sm text-white/60">{diaCurto(hoje)}</span>}
+        </div>
+        {!hoje ? (
+          <p className="mt-2 text-sm text-white/70">Carregando…</p>
+        ) : jogadaHoje ? (
+          <>
+            <p className="mt-2 text-white/80">
+              Você já jogou a de hoje e {fraseDoResultado(jogadaHoje.vitorias)}.
+            </p>
+            <p className="mt-1 text-lg">{trilhaEmoji(jogadaHoje.vitorias)}</p>
+            <p className="mt-1 text-sm text-white/60">Amanhã tem uma nova. Enquanto isso, dá pra treinar na liga livre.</p>
+            {timeDeHoje.length === 6 && (
+              <div className="mt-4 flex flex-wrap items-center gap-3 [&_button]:border-white [&_button]:bg-transparent [&_button]:text-white [&_button:hover]:bg-white/10 [&_p]:text-white/70">
+                <BotaoCompartilhar modo="dia" dia={hoje} vitorias={jogadaHoje.vitorias} rerolls={jogadaHoje.rerolls} time={timeDeHoje} />
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <p className="mt-2 max-w-xl text-white/80">
+              Os mesmos sorteios e adversários para todo mundo, o dia inteiro. Só vale a primeira tentativa: compare com
+              os amigos quem foi mais longe.
+            </p>
+            <button
+              type="button"
+              onClick={() => onComecar({ modo: "dia", semente: sementeDoDia(hoje), dia: hoje })}
+              className="mt-5 rounded-xl bg-casco px-6 py-3 font-display text-lg font-semibold text-white shadow-[0_4px_0_0_var(--color-casco-escuro)] transition-transform active:translate-y-1 active:shadow-none"
+            >
+              Jogar a Liga do Dia
+            </button>
+          </>
+        )}
+      </section>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-tinta/10 bg-painel p-5">
+        <div>
+          <h2 className="font-display text-lg font-semibold text-tinta">Liga livre</h2>
+          <p className="text-sm text-tinta-suave">Sorteios novos a cada partida. Jogue quantas vezes quiser.</p>
+        </div>
+        <button
+          type="button"
+          onClick={livre}
+          className="rounded-xl border-2 border-tinta bg-painel px-5 py-2.5 font-display font-semibold text-tinta hover:bg-tela"
+        >
+          Jogar liga livre
+        </button>
+      </div>
+
+      <h2 className="mt-10 font-display text-lg font-semibold text-tinta">Como funciona</h2>
+      <ol className="mt-3 grid gap-3 sm:grid-cols-3">
         {passos.map((p, i) => (
           <li key={p.titulo} className="rounded-2xl border-2 border-tinta/10 bg-painel p-5">
             <span className="font-display text-sm font-semibold text-tinta-suave">{i + 1}</span>
@@ -166,14 +448,22 @@ function Inicio({ onComecar }: { onComecar: () => void }) {
           </li>
         ))}
       </ol>
-
-      <button
-        type="button"
-        onClick={onComecar}
-        className="mt-8 rounded-xl bg-casco px-6 py-3 font-display text-lg font-semibold text-white shadow-[0_4px_0_0_var(--color-casco-escuro)] transition-transform active:translate-y-1 active:shadow-none"
-      >
-        Montar meu time
-      </button>
+      <p className="mt-6 text-sm text-tinta-suave">
+        {logado ? (
+          recorde ? (
+            textoDoRecorde(recorde)
+          ) : (
+            "Carregando seu recorde…"
+          )
+        ) : (
+          <>
+            <a href={getGoogleLoginUrl()} className="font-semibold text-alerta hover:underline">
+              Entre com Google
+            </a>{" "}
+            para guardar seu recorde e ganhar as conquistas da Liga.
+          </>
+        )}
+      </p>
     </div>
   );
 }
@@ -264,11 +554,13 @@ function CartaoOpcao({ p, onEscolher }: { p: PokemonLiga; onEscolher: () => void
 
 function TelaDraft({
   draft,
+  partida,
   onTipo,
   onPokemon,
   onReroll,
 }: {
   draft: Draft;
+  partida: Partida;
   onTipo: (tipo: string) => void;
   onPokemon: (id: number) => void;
   onReroll: () => void;
@@ -280,7 +572,10 @@ function TelaDraft({
     <div className="mx-auto max-w-3xl">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="font-display text-sm font-semibold text-tinta-suave">Rodada {rodada} de {TAMANHO_TIME}</p>
+          <p className="font-display text-sm font-semibold text-tinta-suave">
+            {partida.modo === "dia" && partida.dia ? `Liga do Dia ${diaCurto(partida.dia)} · ` : ""}
+            Rodada {rodada} de {TAMANHO_TIME}
+          </p>
           <h1 className="font-display text-3xl font-bold tracking-tight text-tinta">
             {atual.etapa === "pokemon" ? `Escolha um Pokémon de ${nomeDoTipo(atual.tipo)}` : "Escolha um tipo"}
           </h1>
@@ -634,47 +929,48 @@ function TelaFim({
   rerollsUsados,
   adversarios,
   vitorias,
-  onDeNovo,
+  salvamento,
+  partida,
+  onLivre,
+  onInicio,
 }: {
   time: PokemonLiga[];
   rerollsUsados: number;
   adversarios: Adversario[];
   vitorias: number;
-  onDeNovo: () => void;
+  salvamento: Salvamento;
+  partida: Partida;
+  onLivre: () => void;
+  onInicio: () => void;
 }) {
   const campeao = vitorias === adversarios.length;
-  const [aviso, setAviso] = useState<string | null>(null);
+  const doDia = partida.modo === "dia" && partida.dia;
 
-  const ARTIGO: Record<string, string> = { "Elite dos Quatro": "na" };
-  const parou = campeao ? null : adversarios[vitorias].titulo;
-  const titulo = campeao ? "Campeão da liga!" : `Parou ${ARTIGO[parou!] ?? "no"} ${parou}`;
-
-  const resumo = campeao
-    ? "Venci as 5 partidas da Liga DexForge"
-    : `Venci ${vitorias} de 5 partidas na Liga DexForge`;
-
-  async function compartilhar() {
-    const url = `${window.location.origin}/liga`;
-    const texto = `${resumo} com ${time.map(nome).join(", ")}. Consegue ir mais longe?`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: "Liga DexForge", text: texto, url });
-        return;
-      }
-      await navigator.clipboard.writeText(`${texto} ${url}`);
-      setAviso("Resultado copiado. É só colar onde quiser.");
-    } catch (e) {
-      // Fechar a janela de compartilhar não é erro
-      if (e instanceof DOMException && e.name === "AbortError") return;
-      setAviso("Não deu pra copiar. Tente de novo.");
-    }
-  }
+  const avisoSalvamento: Record<Salvamento, React.ReactNode> = {
+    salvando: "Salvando na sua conta…",
+    salvo: "Resultado salvo na sua conta.",
+    "ja-tinha": "Na Liga do Dia vale a primeira tentativa, e a de hoje já estava salva na sua conta.",
+    erro: "Não deu pra salvar na sua conta agora.",
+    "sem-login": (
+      <>
+        <a href={getGoogleLoginUrl()} className="font-semibold text-alerta hover:underline">
+          Entre com Google
+        </a>{" "}
+        para guardar seu recorde e ganhar as conquistas da Liga.
+      </>
+    ),
+  };
 
   return (
     <div className="mx-auto max-w-3xl">
       <Trilha adversarios={adversarios} partida={vitorias} perdeu={!campeao} />
 
-      <h1 className="mt-6 font-display text-4xl font-bold tracking-tight text-tinta sm:text-5xl">{titulo}</h1>
+      {doDia && (
+        <p className="mt-6 font-display text-sm font-semibold text-tinta-suave">Liga do Dia {diaCurto(partida.dia!)}</p>
+      )}
+      <h1 className={`${doDia ? "mt-1" : "mt-6"} font-display text-4xl font-bold tracking-tight text-tinta sm:text-5xl`}>
+        {tituloDoResultado(vitorias)}
+      </h1>
       <p className="mt-2 text-tinta-suave">
         {campeao ? "Você venceu as 5 partidas" : `Você venceu ${vitorias} de 5 partidas`}
         {rerollsUsados > 0
@@ -700,24 +996,26 @@ function TelaFim({
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <button
           type="button"
-          onClick={onDeNovo}
+          onClick={onLivre}
           className="rounded-xl bg-casco px-6 py-3 font-display text-lg font-semibold text-white shadow-[0_4px_0_0_var(--color-casco-escuro)] transition-transform active:translate-y-1 active:shadow-none"
         >
-          Jogar de novo
+          {doDia ? "Jogar liga livre" : "Jogar de novo"}
         </button>
-        <button
-          type="button"
-          onClick={compartilhar}
-          className="rounded-xl border-2 border-tinta bg-painel px-5 py-2.5 font-display font-semibold text-tinta hover:bg-tela"
-        >
-          Compartilhar resultado
+        <BotaoCompartilhar
+          modo={partida.modo}
+          dia={partida.dia}
+          vitorias={vitorias}
+          rerolls={rerollsUsados}
+          time={time}
+        />
+        <button type="button" onClick={onInicio} className="px-2 py-2.5 text-sm font-semibold text-tinta-suave hover:text-tinta">
+          Voltar ao início
         </button>
-        {aviso && (
-          <p role="status" className="text-sm text-tinta-suave">
-            {aviso}
-          </p>
-        )}
       </div>
+
+      <p role="status" className="mt-5 text-sm text-tinta-suave">
+        {avisoSalvamento[salvamento]}
+      </p>
     </div>
   );
 }

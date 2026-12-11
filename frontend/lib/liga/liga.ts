@@ -7,7 +7,7 @@
  */
 
 import { POKEMON_TYPES } from "@/lib/pokemon";
-import { type Aleatorio, embaralhar, inteiro, sortearPonderado } from "./aleatorio";
+import { type Aleatorio, aleatorioDe, embaralhar, inteiro, sortearPonderado } from "./aleatorio";
 import { POKEMON, type PokemonLiga, total } from "./dados";
 import { TAMANHO_TIME } from "./draft";
 
@@ -64,11 +64,17 @@ function montarTime(rng: Aleatorio, estagio: Estagio, tipo: string | null): Poke
 }
 
 /** Gera os 5 adversários da liga de uma vez (sem repetir o tipo dos temáticos). */
-export function gerarLiga(rng: Aleatorio): Adversario[] {
+export function gerarLiga(semente: number): Adversario[] {
+  const rng = aleatorioDe(semente, "liga");
   const tiposDosTemas = embaralhar(rng, POKEMON_TYPES);
   let proximoTipo = 0;
   return ESTAGIOS.map((estagio, i) => {
     const tipo = estagio.temaDeTipo ? tiposDosTemas[proximoTipo++] : null;
     return { estagio: i, titulo: estagio.titulo, tipo, time: montarTime(rng, estagio, tipo) };
   });
+}
+
+/** O sorteio de cada batalha (golpes, críticos) também vem da semente da liga. */
+export function aleatorioDaBatalha(semente: number, partida: number): Aleatorio {
+  return aleatorioDe(semente, "batalha", partida);
 }

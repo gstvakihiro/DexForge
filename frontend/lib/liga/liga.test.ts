@@ -14,14 +14,14 @@ import {
   type Draft,
 } from "@/lib/liga/draft";
 import { ESTAGIOS, gerarLiga } from "@/lib/liga/liga";
+import { codificarResultado, decodificarResultado, hojeNaLiga, sementeDoDia } from "@/lib/liga/modo";
 
 const pk = (id: number) => POR_ID.get(id)!;
 
 function montarTimeCompleto(semente: number): Draft {
-  const rng = criarAleatorio(semente);
-  let d = novoDraft(rng);
+  let d = novoDraft(semente);
   while (d.atual.etapa !== "completo") {
-    d = d.atual.etapa === "tipos" ? escolherTipo(d, d.atual.opcoes[0], rng) : escolherPokemon(d, d.atual.opcoes[0].id, rng);
+    d = d.atual.etapa === "tipos" ? escolherTipo(d, d.atual.opcoes[0]) : escolherPokemon(d, d.atual.opcoes[0].id);
   }
   return d;
 }
@@ -37,13 +37,12 @@ describe("dados", () => {
 
 describe("montagem do time", () => {
   it("oferece 3 tipos e depois 3 Pokémon do tipo escolhido", () => {
-    const rng = criarAleatorio(1);
-    let d = novoDraft(rng);
+    let d = novoDraft(1);
     expect(d.atual.etapa).toBe("tipos");
     if (d.atual.etapa !== "tipos") return;
     expect(new Set(d.atual.opcoes).size).toBe(OPCOES_DE_TIPO);
     const tipo = d.atual.opcoes[1];
-    d = escolherTipo(d, tipo, rng);
+    d = escolherTipo(d, tipo);
     if (d.atual.etapa !== "pokemon") throw new Error("esperava a etapa de Pokémon");
     expect(d.atual.opcoes).toHaveLength(OPCOES_DE_POKEMON);
     expect(d.atual.opcoes.every((p) => p.tipos.includes(tipo))).toBe(true);
@@ -58,31 +57,28 @@ describe("montagem do time", () => {
   });
 
   it("aceita só opções que foram oferecidas", () => {
-    const rng = criarAleatorio(2);
-    const d = novoDraft(rng);
-    expect(escolherTipo(d, "tipo-inventado", rng)).toBe(d);
-    expect(escolherPokemon(d, 6, rng)).toBe(d); // ainda está na etapa de tipos
+    const d = novoDraft(2);
+    expect(escolherTipo(d, "tipo-inventado")).toBe(d);
+    expect(escolherPokemon(d, 6)).toBe(d); // ainda está na etapa de tipos
   });
 
   it("tem 3 rerolls, que valem pra tipos e pra Pokémon", () => {
-    const rng = criarAleatorio(3);
-    let d = novoDraft(rng);
-    d = reroll(d, rng);
+    let d = novoDraft(3);
+    d = reroll(d);
     if (d.atual.etapa !== "tipos") throw new Error("o reroll de tipos continua na etapa de tipos");
-    d = escolherTipo(d, d.atual.opcoes[0], rng);
-    d = reroll(reroll(d, rng), rng);
+    d = escolherTipo(d, d.atual.opcoes[0]);
+    d = reroll(reroll(d));
     expect(d.rerolls).toBe(REROLLS - 3);
-    expect(reroll(d, rng)).toBe(d); // acabaram
+    expect(reroll(d)).toBe(d); // acabaram
   });
 
   it("lendários aparecem, mas raramente", () => {
-    const rng = criarAleatorio(4);
     let oferecidos = 0;
     let lendarios = 0;
     for (let i = 0; i < 400; i++) {
-      let d = novoDraft(rng);
+      let d = novoDraft(1000 + i);
       if (d.atual.etapa !== "tipos") continue;
-      d = escolherTipo(d, d.atual.opcoes[0], rng);
+      d = escolherTipo(d, d.atual.opcoes[0]);
       if (d.atual.etapa !== "pokemon") continue;
       oferecidos += d.atual.opcoes.length;
       lendarios += d.atual.opcoes.filter((p) => p.lendario).length;
@@ -93,11 +89,62 @@ describe("montagem do time", () => {
   });
 });
 
+describe("Liga do Dia", () => {
+  it("a mesma semente oferece as mesmas opções, mesmo com escolhas diferentes antes", () => {
+    const semente = sementeDoDia("2026-12-11");
+    // Duas pessoas: uma escolhe o 1º tipo e o 1º Pokémon, a outra o último de cada
+    let a = novoDraft(semente);
+    let b = novoDraft(semente);
+    expect(a.atual).toEqual(b.atual);
+    for (let rodada = 0; rodada < 3; rodada++) {
+      if (a.atual.etapa !== "tipos" || b.atual.etapa !== "tipos") throw new Error("esperava tipos");
+      a = escolherTipo(a, a.atual.opcoes[0]);
+      b = escolherTipo(b, b.atual.opcoes[2]);
+      if (a.atual.etapa !== "pokemon" || b.atual.etapa !== "pokemon") throw new Error("esperava Pokémon");
+      a = escolherPokemon(a, a.atual.opcoes[0].id);
+      b = escolherPokemon(b, b.atual.opcoes[2].id);
+    }
+    // Times diferentes, mas os tipos oferecidos na rodada 4 são os mesmos
+    expect(a.time).not.toEqual(b.time);
+    if (a.atual.etapa !== "tipos" || b.atual.etapa !== "tipos") throw new Error("esperava tipos");
+    expect(new Set(a.atual.opcoes)).toEqual(new Set(b.atual.opcoes));
+  });
+
+  it("muda de um dia pro outro, e a liga de adversários também é a mesma pra todos", () => {
+    const hoje = sementeDoDia("2026-12-11");
+    expect(novoDraft(hoje).atual).not.toEqual(novoDraft(sementeDoDia("2026-12-12")).atual);
+    expect(gerarLiga(hoje)).toEqual(gerarLiga(hoje));
+  });
+
+  it("o dia vira à meia-noite de Brasília", () => {
+    expect(hojeNaLiga(new Date("2026-12-12T02:59:00Z"))).toBe("2026-12-11");
+    expect(hojeNaLiga(new Date("2026-12-12T03:00:00Z"))).toBe("2026-12-12");
+  });
+});
+
+describe("resultado compartilhado", () => {
+  const time = [6, 25, 94, 130, 143, 448].map(pk);
+
+  it("vai e volta pela URL", () => {
+    const codigo = codificarResultado({ modo: "dia", dia: "2026-12-11", vitorias: 3, rerolls: 1, time });
+    expect(codigo).toBe("d-2026-12-11.3.1.6-25-94-130-143-448");
+    expect(decodificarResultado(codigo)).toEqual({ modo: "dia", dia: "2026-12-11", vitorias: 3, rerolls: 1, time });
+    const livre = codificarResultado({ modo: "livre", dia: null, vitorias: 5, rerolls: 0, time });
+    expect(decodificarResultado(livre)?.modo).toBe("livre");
+  });
+
+  it("recusa códigos estragados", () => {
+    for (const ruim of [null, "", "x", "l.6.0.1-2-3-4-5-6", "l.3.4.1-2-3-4-5-6", "l.3.0.1-2-3-4-5", "l.3.0.1-1-3-4-5-6", "l.3.0.1-2-3-4-5-9999"]) {
+      expect(decodificarResultado(ruim)).toBeNull();
+    }
+  });
+});
+
 describe("liga", () => {
   it("tem 5 adversários de 6 Pokémon, ficando mais fortes", () => {
     const medias = ESTAGIOS.map(() => 0);
     for (let s = 0; s < 60; s++) {
-      const liga = gerarLiga(criarAleatorio(s));
+      const liga = gerarLiga(s);
       expect(liga).toHaveLength(5);
       liga.forEach((adv, i) => {
         expect(adv.time).toHaveLength(6);
@@ -108,7 +155,7 @@ describe("liga", () => {
   });
 
   it("Líder de Ginásio e Elite têm times de um tipo só, sem repetir o tipo", () => {
-    const liga = gerarLiga(criarAleatorio(7));
+    const liga = gerarLiga(7);
     const temas = liga.filter((a) => a.tipo);
     expect(temas.map((a) => a.titulo)).toEqual(["Líder de Ginásio", "Elite dos Quatro", "Mestre da Elite"]);
     for (const adv of temas) expect(adv.time.every((p) => p.tipos.includes(adv.tipo!))).toBe(true);
@@ -117,7 +164,7 @@ describe("liga", () => {
 
   it("só o Campeão pode ter lendário", () => {
     for (let s = 0; s < 40; s++) {
-      const liga = gerarLiga(criarAleatorio(s));
+      const liga = gerarLiga(s);
       liga.slice(0, 4).forEach((adv) => expect(adv.time.some((p) => p.lendario)).toBe(false));
     }
   });

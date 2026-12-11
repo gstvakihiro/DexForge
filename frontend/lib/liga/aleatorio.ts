@@ -58,3 +58,22 @@ export function sortearPonderado<T>(
   }
   return escolhidos;
 }
+
+/** Transforma um texto num número (FNV-1a de 32 bits): a base das sementes. */
+export function hashTexto(texto: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < texto.length; i++) {
+    h ^= texto.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+/**
+ * Um gerador próprio pra cada sorteio do jogo (ex: "os tipos da rodada 3").
+ * Assim, na Liga do Dia, quem chega à mesma etapa vê as mesmas opções,
+ * mesmo que tenha feito escolhas diferentes antes.
+ */
+export function aleatorioDe(semente: number, ...partes: (string | number)[]): Aleatorio {
+  return criarAleatorio(hashTexto(`${semente}|${partes.join("|")}`));
+}
