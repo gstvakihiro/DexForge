@@ -321,14 +321,14 @@ function Evolucao({ cadeia, atual }: { cadeia: string[]; atual: string }) {
   const mapa = ids?.chave === chave ? ids.mapa : {};
 
   return (
-    <section className="rounded-3xl bg-white p-6 ring-1 ring-tinta/10">
+    <section className="rounded-3xl bg-white p-4 ring-1 ring-tinta/10 sm:p-6">
       <h2 className="mb-5 font-display text-xl font-semibold">Evolução</h2>
-      <ol className="-mx-2 flex items-center gap-2 overflow-x-auto px-2 pb-1 sm:gap-4">
+      <ol className="-mx-2 -my-1 flex items-center gap-1 overflow-x-auto px-2 py-1 sm:gap-4">
         {cadeia.map((evo, i) => {
           const id = mapa[evo];
           const eAtual = evo === atual;
           return (
-            <li key={evo} className="flex shrink-0 items-center gap-2 sm:gap-4">
+            <li key={evo} className="flex shrink-0 items-center gap-1 sm:gap-4">
               {i > 0 && (
                 <span aria-hidden className="font-display text-xl text-tinta/30">
                   ›
@@ -337,20 +337,20 @@ function Evolucao({ cadeia, atual }: { cadeia: string[]; atual: string }) {
               <Link
                 href={`/pokemon/${evo}`}
                 aria-current={eAtual ? "page" : undefined}
-                className={`flex w-28 flex-col items-center gap-1 rounded-2xl p-3 transition-colors sm:w-32 ${
+                className={`flex w-20 flex-col items-center gap-1 rounded-2xl p-1.5 transition-colors sm:w-32 sm:p-3 ${
                   eAtual ? "bg-tela ring-2 ring-tinta" : "hover:bg-tela"
                 }`}
               >
-                <span className="flex size-20 items-center justify-center">
+                <span className="flex size-14 items-center justify-center sm:size-20">
                   {id ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={SPRITE_URL(id)} alt="" className="size-20 object-contain" loading="lazy" />
+                    <img src={SPRITE_URL(id)} alt="" className="size-14 object-contain sm:size-20" loading="lazy" />
                   ) : (
-                    <span className="size-14 rounded-full bg-tela-funda" />
+                    <span className="size-10 rounded-full bg-tela-funda sm:size-14" />
                   )}
                 </span>
                 {id && <span className="font-display text-xs text-tinta-suave">{numeroDex(id)}</span>}
-                <span className="font-display text-sm font-semibold capitalize">{evo}</span>
+                <span className="w-full break-words text-center font-display text-[11px] font-semibold capitalize leading-tight sm:text-sm">{evo}</span>
               </Link>
             </li>
           );
