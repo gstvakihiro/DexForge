@@ -17,7 +17,7 @@ Uma Pokédex completa, construída como projeto de portfólio full stack — bus
 ## Status do desenvolvimento
 
 - [x] Fase 1 — Base e Autenticação
-- [ ] Fase 2 — Busca e Detalhes
+- [x] Fase 2 — Busca e Detalhes
 - [ ] Fase 3 — Favoritos e Coleção
 - [ ] Fase 4 — Comparador e Team Builder
 - [ ] Fase 5 — Dashboard, Conquistas e Deploy
@@ -26,7 +26,7 @@ Uma Pokédex completa, construída como projeto de portfólio full stack — bus
 
 ```bash
 # Clonar o repositório
-git clone https://github.com/SEU_USUARIO/dexforge.git
+git clone https://github.com/gstvakihiro/DexForge.git
 cd dexforge
 
 # Copiar os arquivos de variáveis de ambiente

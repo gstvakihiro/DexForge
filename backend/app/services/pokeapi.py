@@ -195,5 +195,11 @@ def get_pokemon_detail(identifier: str) -> dict | None:
 
 
 def get_random_pokemon() -> dict | None:
-    random_id = random.randint(1, MAX_POKEMON_COUNT)
-    return get_pokemon_detail(str(random_id))
+    """
+    Sorteia a partir da lista mestre, e não de um intervalo de IDs:
+    depois do #1025 os IDs da PokéAPI pulam pra 10001+ (formas alternativas),
+    então sortear um número entre 1 e MAX_POKEMON_COUNT às vezes caía num ID
+    inexistente e devolvia erro.
+    """
+    escolhido = random.choice(_get_master_list())
+    return get_pokemon_detail(str(escolhido["id"]))

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getGoogleLoginUrl } from "@/lib/auth";
+import RandomPokemonButton from "@/components/random-pokemon-button";
 
 export default function Home() {
   return (
@@ -19,6 +20,8 @@ export default function Home() {
         >
           Explorar Pokédex
         </Link>
+
+        <RandomPokemonButton />
 
         <a
           href={getGoogleLoginUrl()}

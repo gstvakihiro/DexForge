@@ -8,6 +8,7 @@ import {
   GENERATIONS,
   type PokemonSummary,
 } from "@/lib/pokemon";
+import RandomPokemonButton from "@/components/random-pokemon-button";
 
 const PAGE_SIZE = 20;
 const MENSAGEM_ERRO = "Não conseguimos buscar os Pokémon agora. Tenta de novo em instantes.";
@@ -112,9 +113,12 @@ export default function PokedexPage() {
           <Link href="/" className="text-sm text-neutral-500 hover:text-neutral-300">
             ← Voltar
           </Link>
-          <h1 className="text-3xl font-bold mt-2">
-            Pokédex<span className="text-red-500">.</span>
-          </h1>
+          <div className="flex items-end justify-between gap-4 mt-2">
+            <h1 className="text-3xl font-bold">
+              Pokédex<span className="text-red-500">.</span>
+            </h1>
+            <RandomPokemonButton />
+          </div>
         </header>
 
         {/* Filtros */}
