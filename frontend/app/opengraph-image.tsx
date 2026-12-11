@@ -53,9 +53,10 @@ export default async function Image() {
               background: CORES.tela,
               borderRadius: 24,
               padding: "0 48px",
+              overflow: "hidden",
             }}
           >
-            <div style={{ display: "flex", flexDirection: "column", maxWidth: 520 }}>
+            <div style={{ display: "flex", flexDirection: "column", width: 470 }}>
               <div style={{ fontSize: 56, fontWeight: 700, color: CORES.tinta, lineHeight: 1.05, display: "flex" }}>
                 Uma Pokédex completa
               </div>
@@ -63,15 +64,16 @@ export default async function Image() {
                 Busca, coleção, comparador, team builder e conquistas.
               </div>
             </div>
-            <div style={{ display: "flex", alignItems: "flex-end" }}>
+            {/* Largura fixa pros três caberem inteiros dentro da tela */}
+            <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "flex-end", width: 400 }}>
               {DESTAQUES.map((id, i) => (
                 <img
                   key={id}
                   src={artwork(id)}
-                  width={i === 1 ? 230 : 180}
-                  height={i === 1 ? 230 : 180}
+                  width={i === 1 ? 170 : 140}
+                  height={i === 1 ? 170 : 140}
                   alt=""
-                  style={{ marginLeft: i === 0 ? 0 : -30 }}
+                  style={{ marginLeft: i === 0 ? 0 : -14 }}
                 />
               ))}
             </div>
