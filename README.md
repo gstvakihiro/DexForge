@@ -61,7 +61,8 @@ os níveis e a chance de aparecer, marcando o que é exclusivo de uma versão.
 A **Liga** é um minijogo: em seis rodadas, você escolhe um entre três tipos sorteados e depois
 um entre três Pokémon daquele tipo (lendários aparecem raramente, e dá para sortear de novo
 3 vezes). Com o time montado, enfrenta 5 adversários cada vez mais fortes, do Rival ao Campeão,
-em batalhas narradas nocaute a nocaute. Uma derrota encerra a liga.
+em batalhas animadas golpe a golpe numa arena em pixel art: cada adversário tem seu salão,
+na cor do tipo dele, e o Campeão luta num salão roxo e dourado. Uma derrota encerra a liga.
 
 Também tem **modo escuro** (segue o tema do sistema, com um interruptor no topo do aparelho),
 login com Google, prévia com imagem ao compartilhar links (inclusive uma por Pokémon)

@@ -122,6 +122,38 @@ body {
   animation: ligar-tela 0.45s ease-out both;
 }
 
+
+/* Arena da Liga. --ritmo encurta tudo na velocidade 2x. */
+@keyframes investida {
+  0% { transform: translateX(0); }
+  35% { transform: translateX(var(--alcance)); }
+  100% { transform: translateX(0); }
+}
+@keyframes impacto {
+  0%, 100% { transform: translateX(0); filter: none; }
+  15% { transform: translateX(var(--recuo)); filter: brightness(2.2); }
+  35% { transform: translateX(calc(var(--recuo) * -0.6)); filter: none; }
+  55% { transform: translateX(calc(var(--recuo) * 0.4)); }
+}
+@keyframes desmaio {
+  0%, 30% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(35%); opacity: 0; }
+}
+@keyframes entrada {
+  from { transform: translateX(var(--vinda)) scale(0.6); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes subir-texto {
+  0% { transform: translate(-50%, 6px); opacity: 0; }
+  20%, 70% { transform: translate(-50%, -4px); opacity: 1; }
+  100% { transform: translate(-50%, -14px); opacity: 0; }
+}
+.arena-investida { animation: investida calc(0.42s * var(--ritmo, 1)) ease-in-out both; }
+.arena-impacto { animation: impacto calc(0.4s * var(--ritmo, 1)) ease-out calc(0.14s * var(--ritmo, 1)) both; }
+.arena-desmaio { animation: desmaio calc(0.75s * var(--ritmo, 1)) ease-in calc(0.2s * var(--ritmo, 1)) both; }
+.arena-entrada { animation: entrada calc(0.35s * var(--ritmo, 1)) cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.arena-texto { animation: subir-texto calc(0.8s * var(--ritmo, 1)) ease-out both; }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

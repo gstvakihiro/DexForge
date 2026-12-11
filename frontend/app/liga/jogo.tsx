@@ -6,7 +6,8 @@ import { ItemOrdenavel, ListaOrdenavel, mover as moverNaLista } from "@/componen
 import TipoBadge from "@/components/ui/tipo-badge";
 import { corDoTextoSobreTipo, corDoTipo, nomeDoTipo, numeroDex } from "@/lib/pokemon";
 import { type Aleatorio, criarAleatorio, novaSemente } from "@/lib/liga/aleatorio";
-import { type EventoNocaute, type ResultadoBatalha, simularBatalha } from "@/lib/liga/batalha";
+import { type EventoGolpe, type Lado, type ResultadoBatalha, simularBatalha } from "@/lib/liga/batalha";
+import Arena from "./arena";
 import { artwork, type PokemonLiga, total } from "@/lib/liga/dados";
 import {
   type Draft,
@@ -18,8 +19,6 @@ import {
   TAMANHO_TIME,
 } from "@/lib/liga/draft";
 import { type Adversario, gerarLiga } from "@/lib/liga/liga";
-
-const PASSO_NARRACAO_MS = 1100;
 
 type Fase =
   | { fase: "inicio" }
@@ -468,33 +467,21 @@ function Trilha({ adversarios, partida, perdeu }: { adversarios: Adversario[]; p
   );
 }
 
-function FilaDeTime({ time, caidos, rotulo }: { time: PokemonLiga[]; caidos: number; rotulo: string }) {
-  return (
-    <ol aria-label={rotulo} className="flex gap-1">
-      {time.map((p, i) => (
-        <li
-          key={`${p.id}-${i}`}
-          className={`flex size-10 items-center justify-center rounded-lg transition-opacity sm:size-12 ${
-            i < caidos ? "bg-white/10 opacity-25 grayscale" : i === caidos ? "bg-white/25 ring-2 ring-white" : "bg-white/10"
-          }`}
-          title={`${nome(p)}${i < caidos ? " (nocauteado)" : ""}`}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={sprite(p.id)} alt={nome(p)} className="size-full object-contain [image-rendering:pixelated]" />
-        </li>
-      ))}
-    </ol>
-  );
+type Membro = { lado: Lado; indice: number };
+
+function fraseDoGolpe(g: EventoGolpe, time: PokemonLiga[], adversario: Adversario): string {
+  const quem = (m: Membro) => nome(m.lado === "jogador" ? time[m.indice] : adversario.time[m.indice]);
+  const efeito = g.efeito === "super" ? " Foi super efetivo!" : g.efeito === "pouco" ? " Pouco efetivo, mas bastou." : "";
+  return g.atacante.lado === "jogador"
+    ? `Seu ${quem(g.atacante)} derrubou ${quem(g.defensor)}.${efeito}`
+    : `${quem(g.atacante)} derrubou seu ${quem(g.defensor)}.${efeito}`;
 }
 
-function frase(e: EventoNocaute, time: PokemonLiga[], adversario: Adversario): string {
-  const doLado = (lado: "jogador" | "adversario", i: number) => (lado === "jogador" ? time[i] : adversario.time[i]);
-  const atacante = nome(doLado(e.atacante.lado, e.atacante.indice));
-  const caido = nome(doLado(e.nocauteado.lado, e.nocauteado.indice));
-  const efeito = e.efeito === "super" ? " Foi super efetivo!" : e.efeito === "pouco" ? " Pouco efetivo, mas bastou." : "";
-  return e.atacante.lado === "jogador"
-    ? `Seu ${atacante} derrubou ${caido}.${efeito}`
-    : `${atacante} derrubou seu ${caido}.${efeito}`;
+function legendaDoGolpe(g: EventoGolpe, time: PokemonLiga[], adversario: Adversario): string {
+  const quem = (m: Membro) => nome(m.lado === "jogador" ? time[m.indice] : adversario.time[m.indice]);
+  if (g.nocaute) return `${quem(g.defensor)} foi nocauteado!`;
+  const extra = g.critico ? " Acerto crítico!" : g.efeito === "super" ? " Super efetivo!" : g.efeito === "pouco" ? " Pouco efetivo." : "";
+  return `${quem(g.atacante)} atacou ${quem(g.defensor)}.${extra}`;
 }
 
 function TelaLiga({
@@ -513,27 +500,31 @@ function TelaLiga({
   onSeguir: () => void;
 }) {
   const adversario = adversarios[partida];
-  // Quantos nocautes já foram narrados (a batalha já está calculada; aqui só revelamos aos poucos)
-  const [narrados, setNarrados] = useState(0);
-  const total_ = batalha?.nocautes.length ?? 0;
-  const terminou = batalha !== null && narrados >= total_;
+  // A batalha já está calculada; aqui só mostramos golpe a golpe
+  const [passo, setPasso] = useState(0);
+  const [rapido, setRapido] = useState(false);
+  const ritmo = rapido ? 0.5 : 1;
+  const golpes = batalha?.golpes ?? [];
+  const terminou = batalha !== null && passo >= golpes.length;
 
   useEffect(() => {
-    if (!batalha || narrados >= total_) return;
-    const t = setTimeout(() => setNarrados((n) => n + 1), narrados === 0 ? 500 : PASSO_NARRACAO_MS);
+    if (!batalha || passo >= batalha.golpes.length) return;
+    const anterior = batalha.golpes[passo - 1];
+    const espera = passo === 0 ? 450 : anterior?.nocaute ? 1250 : 760;
+    const t = setTimeout(() => setPasso((n) => n + 1), espera * ritmo);
     return () => clearTimeout(t);
-  }, [batalha, narrados, total_]);
+  }, [batalha, passo, ritmo]);
 
-  const eventos = batalha?.nocautes.slice(0, narrados) ?? [];
-  const caidosJogador = eventos.filter((e) => e.nocauteado.lado === "jogador").length;
-  const caidosAdversario = eventos.filter((e) => e.nocauteado.lado === "adversario").length;
+  const nocautes = golpes.slice(0, passo).filter((g) => g.nocaute);
+  const atual = passo > 0 ? golpes[passo - 1] : null;
   const venceu = batalha?.vencedor === "jogador";
   const ultima = partida === adversarios.length - 1;
 
   const listaRef = useRef<HTMLOListElement>(null);
   useEffect(() => {
-    listaRef.current?.lastElementChild?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [narrados]);
+    const lista = listaRef.current;
+    if (lista) lista.scrollTop = lista.scrollHeight;
+  }, [nocautes.length]);
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -548,47 +539,46 @@ function TelaLiga({
       </div>
 
       {/* Visor da batalha */}
-      <div className="mt-4 rounded-3xl bg-moldura p-3">
-        <div className="rounded-2xl bg-[#1b2a30] p-4 text-white">
-          <div className="flex flex-col gap-4">
-            <div>
-              <p className="mb-1.5 text-xs text-white/60">{adversario.titulo}</p>
-              <FilaDeTime time={adversario.time} caidos={caidosAdversario} rotulo={`Time do ${adversario.titulo}`} />
-            </div>
-            <div>
-              <p className="mb-1.5 text-xs text-white/60">Você</p>
-              <FilaDeTime time={time} caidos={caidosJogador} rotulo="Seu time" />
-            </div>
-          </div>
+      <div className="mt-4 rounded-3xl bg-moldura p-2 sm:p-3">
+        <div className="rounded-2xl bg-[#1b2a30] p-2.5 text-white sm:p-4">
+          <Arena
+            time={time}
+            adversario={adversario.time}
+            rotuloAdversario={CURTO[adversario.titulo] ?? adversario.titulo}
+            batalha={batalha}
+            passo={passo}
+            ritmo={ritmo}
+            estagio={partida}
+            tipo={adversario.tipo}
+          />
 
-          <div className="mt-4 min-h-32 border-t border-white/10 pt-3">
-            {!batalha ? (
-              <p className="text-sm text-white/70">
-                O adversário mostrou o time. Quando estiver pronto, comece a batalha.
-              </p>
-            ) : (
-              <ol ref={listaRef} aria-live="polite" className="flex max-h-56 flex-col gap-1.5 overflow-y-auto pr-1 text-sm">
-                {eventos.map((e, i) => (
-                  <li key={i} className="flex items-start gap-2">
-                    <span
-                      aria-hidden
-                      className={`mt-1.5 size-2 shrink-0 rounded-full ${
-                        e.atacante.lado === "jogador" ? "bg-led-verde" : "bg-led-vermelho"
-                      }`}
-                    />
-                    <span>{frase(e, time, adversario)}</span>
-                  </li>
-                ))}
-                {terminou && (
-                  <li className={`mt-2 font-display text-lg font-semibold ${venceu ? "text-led-verde" : "text-led-vermelho"}`}>
-                    {venceu
-                      ? `Vitória! Sobraram ${batalha.restantes.jogador} de pé.`
-                      : `Derrota. ${adversario.titulo} venceu com ${batalha.restantes.adversario} de pé.`}
-                  </li>
-                )}
-              </ol>
-            )}
-          </div>
+          <p aria-live="polite" className="mt-3 min-h-6 text-center font-display text-sm font-semibold sm:text-base">
+            {!batalha
+              ? "O adversário mostrou o time. Quando estiver pronto, comece a batalha."
+              : terminou
+                ? venceu
+                  ? `Vitória! Sobraram ${batalha.restantes.jogador} de pé.`
+                  : `Derrota. ${adversario.titulo} venceu com ${batalha.restantes.adversario} de pé.`
+                : atual
+                  ? legendaDoGolpe(atual, time, adversario)
+                  : "Os dois primeiros entram na arena…"}
+          </p>
+
+          {nocautes.length > 0 && (
+            <ol ref={listaRef} className="mt-3 flex max-h-32 flex-col gap-1 overflow-y-auto border-t border-white/10 pt-3 text-sm">
+              {nocautes.map((g, i) => (
+                <li key={i} className="flex items-start gap-2 text-white/85">
+                  <span
+                    aria-hidden
+                    className={`mt-1.5 size-2 shrink-0 rounded-full ${
+                      g.atacante.lado === "jogador" ? "bg-led-verde" : "bg-led-vermelho"
+                    }`}
+                  />
+                  <span>{fraseDoGolpe(g, time, adversario)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
       </div>
 
@@ -603,13 +593,23 @@ function TelaLiga({
           </button>
         )}
         {batalha && !terminou && (
-          <button
-            type="button"
-            onClick={() => setNarrados(total_)}
-            className="rounded-xl border-2 border-tinta bg-painel px-5 py-2.5 font-display font-semibold text-tinta hover:bg-tela"
-          >
-            Pular narração
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() => setRapido((r) => !r)}
+              aria-pressed={rapido}
+              className="rounded-xl border-2 border-tinta bg-painel px-5 py-2.5 font-display font-semibold text-tinta hover:bg-tela aria-pressed:bg-contraste aria-pressed:text-contraste-texto"
+            >
+              Velocidade {rapido ? "2x" : "1x"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPasso(golpes.length)}
+              className="rounded-xl border-2 border-tinta bg-painel px-5 py-2.5 font-display font-semibold text-tinta hover:bg-tela"
+            >
+              Pular batalha
+            </button>
+          </>
         )}
         {terminou && (
           <button

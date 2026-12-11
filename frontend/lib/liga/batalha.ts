@@ -47,8 +47,22 @@ export interface EventoNocaute {
   vidaRestante: number;
 }
 
+/** Um golpe: é isso que a arena anima, um por vez. */
+export interface EventoGolpe {
+  atacante: { lado: Lado; indice: number };
+  defensor: { lado: Lado; indice: number };
+  dano: number;
+  /** Vida do defensor depois do golpe (0 a 1) */
+  vidaDefensor: number;
+  efeito: "super" | "pouco" | "normal";
+  critico: boolean;
+  nocaute: boolean;
+}
+
 export interface ResultadoBatalha {
   vencedor: Lado;
+  /** Todos os golpes, em ordem */
+  golpes: EventoGolpe[];
   nocautes: EventoNocaute[];
   /** Quantos Pokémon de cada lado terminaram de pé */
   restantes: Record<Lado, number>;
@@ -79,19 +93,28 @@ export function melhorGolpe(
   return melhor;
 }
 
-function dano(atacante: Lutador, defensor: Lutador, rng: Aleatorio): { valor: number; efeito: EventoNocaute["efeito"] } {
+function dano(
+  atacante: Lutador,
+  defensor: Lutador,
+  rng: Aleatorio
+): { valor: number; efeito: EventoNocaute["efeito"]; critico: boolean } {
   const golpe = melhorGolpe(atacante, defensor);
   const critico = rng() < CHANCE_CRITICO ? 1.5 : 1;
   const variacao = 0.85 + rng() * 0.15;
   const base = (((2 * NIVEL) / 5 + 2) * golpe.poder) / 50 + 2;
   const valor = Math.max(1, Math.floor(base * golpe.stab * golpe.efetividade * critico * variacao));
-  return { valor, efeito: golpe.efetividade > 1 ? "super" : golpe.efetividade < 1 ? "pouco" : "normal" };
+  return {
+    valor,
+    efeito: golpe.efetividade > 1 ? "super" : golpe.efetividade < 1 ? "pouco" : "normal",
+    critico: critico > 1,
+  };
 }
 
 export function simularBatalha(jogador: PokemonLiga[], adversario: PokemonLiga[], rng: Aleatorio): ResultadoBatalha {
   const times: Record<Lado, Lutador[]> = { jogador: jogador.map(preparar), adversario: adversario.map(preparar) };
   const ativo: Record<Lado, number> = { jogador: 0, adversario: 0 };
   const nocautes: EventoNocaute[] = [];
+  const golpes: EventoGolpe[] = [];
   const outro = (lado: Lado): Lado => (lado === "jogador" ? "adversario" : "jogador");
 
   for (let turno = 0; turno < LIMITE_TURNOS; turno++) {
@@ -105,9 +128,17 @@ export function simularBatalha(jogador: PokemonLiga[], adversario: PokemonLiga[]
       const alvoLado = outro(lado);
       const defensor = times[alvoLado][ativo[alvoLado]];
       const golpe = dano(atacante, defensor, rng);
-      defensor.hp -= golpe.valor;
-      if (defensor.hp <= 0) {
-        defensor.hp = 0;
+      defensor.hp = Math.max(0, defensor.hp - golpe.valor);
+      golpes.push({
+        atacante: { lado, indice: ativo[lado] },
+        defensor: { lado: alvoLado, indice: ativo[alvoLado] },
+        dano: golpe.valor,
+        vidaDefensor: defensor.hp / defensor.hpMax,
+        efeito: golpe.efeito,
+        critico: golpe.critico,
+        nocaute: defensor.hp === 0,
+      });
+      if (defensor.hp === 0) {
         nocautes.push({
           atacante: { lado, indice: ativo[lado] },
           nocauteado: { lado: alvoLado, indice: ativo[alvoLado] },
@@ -124,5 +155,5 @@ export function simularBatalha(jogador: PokemonLiga[], adversario: PokemonLiga[]
     jogador: times.jogador.length - ativo.jogador,
     adversario: times.adversario.length - ativo.adversario,
   };
-  return { vencedor: restantes.jogador > 0 ? "jogador" : "adversario", nocautes, restantes };
+  return { vencedor: restantes.jogador > 0 ? "jogador" : "adversario", golpes, nocautes, restantes };
 }

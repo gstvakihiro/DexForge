@@ -140,6 +140,19 @@ describe("batalha", () => {
     expect(r.nocautes.filter((n) => n.nocauteado.lado === "adversario")).toHaveLength(6);
   });
 
+  it("registra cada golpe, e os nocautes batem com os golpes finais", () => {
+    const r = simularBatalha(fortes, fracos, criarAleatorio(12));
+    expect(r.golpes.length).toBeGreaterThanOrEqual(r.nocautes.length);
+    expect(r.golpes.filter((g) => g.nocaute)).toHaveLength(r.nocautes.length);
+    for (const g of r.golpes) {
+      expect(g.dano).toBeGreaterThan(0);
+      expect(g.vidaDefensor).toBeGreaterThanOrEqual(0);
+      expect(g.vidaDefensor).toBeLessThanOrEqual(1);
+      expect(g.nocaute).toBe(g.vidaDefensor === 0);
+      expect(g.atacante.lado).not.toBe(g.defensor.lado);
+    }
+  });
+
   it("vantagem de tipo decide duelos equilibrados", () => {
     // Seis Pokémon de Água contra seis de Fogo, de força parecida
     const agua = [9, 55, 134, 160, 260, 503].map(pk);
