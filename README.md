@@ -75,6 +75,13 @@ cada erro. Nenhum Pokémon se repete no mesmo ano, e quem tem conta acumula sequ
 XP e conquistas. A Liga e o Dex do Dia ficam juntos na aba **Jogos**, e no celular a navegação
 é uma barra fixa embaixo, ao alcance do polegar.
 
+O **placar de hoje** compara o Dex do Dia e a Liga do Dia com os amigos (é só seguir, sem
+pedido de aceite) ou com todo mundo. Para aparecer, a pessoa escolhe um **nome de treinador**
+e ganha um **perfil público** (`/treinador/nome`) com nível, título, conquistas, time favorito
+e, para quem visita, um "hoje, vocês dois" comparando os resultados do dia. Ninguém aparece
+antes de escolher o nome, o perfil pode ser desligado a qualquer momento, e nome real e e-mail
+nunca são mostrados.
+
 Quem tem conta ganha **XP e níveis** (de 1 a 30): 10 XP por captura, 500 por geração completa,
 100 por conquista, até 60 por acerto no Dex do Dia e XP na Liga (a do Dia vale o dobro; ligas
 livres rendem só as 5 primeiras do dia). Cada nível desbloqueia um título, e a pessoa escolhe qual exibir no Painel. O XP acompanha
@@ -133,6 +140,10 @@ Algumas decisões que valem destacar:
 - **XP calculado, não acumulado.** O XP sai das tabelas que já existem (capturas, conquistas,
   resultados da Liga), então nunca fica fora de sincronia. Só o maior nível alcançado é guardado,
   com um `UPDATE` condicional que impede anunciar a mesma subida duas vezes.
+- **Placar sem recalcular todo mundo.** O nível de cada pessoa fica guardado
+  (`users.nivel_atual`) sempre que é calculado, então o placar sai de duas consultas, e não do
+  XP de cada linha. O nome de treinador é único em minúsculas, com regras e filtro de palavrões
+  iguais no servidor e no navegador.
 - **Migrações automáticas no deploy.** O `start.sh` roda `alembic upgrade head` antes de subir a API.
 
 ## Como rodar localmente

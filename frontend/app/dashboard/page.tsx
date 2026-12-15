@@ -9,6 +9,7 @@ import { anunciarConquistas, getDashboard, type Conquista, type Dashboard } from
 import TipoBadge from "@/components/ui/tipo-badge";
 import { nomeDoTipo } from "@/lib/pokemon";
 import CartaoNivel from "@/components/cartao-nivel";
+import CartaoPerfil from "@/components/cartao-perfil";
 import { anunciarSubida, avisarQueNivelMudou } from "@/lib/nivel";
 
 type Estado =
@@ -141,6 +142,8 @@ export default function DashboardPage() {
         </header>
 
         <CartaoNivel key={dados.nivel.xp} inicial={dados.nivel} />
+
+        <CartaoPerfil />
 
         {/* Números principais */}
         <section className="grid grid-cols-2 md:grid-cols-4 gap-4">

@@ -164,6 +164,19 @@ def get_current_user(
     return user
 
 
+def get_usuario_opcional(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    access_cookie: str | None = Cookie(None, alias=COOKIE_ACCESS),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """Como get_current_user, mas devolve None pra quem não está logado (páginas públicas)."""
+    token = credentials.credentials if credentials else access_cookie
+    payload = decode_token(token) if token else None
+    if payload is None or payload.get("type") != "access":
+        return None
+    return db.query(User).filter(User.id == payload["sub"]).first()
+
+
 @router.get("/me", response_model=UserOut)
 def read_current_user(current_user: User = Depends(get_current_user)):
     """Dados do usuário logado."""

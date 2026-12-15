@@ -78,6 +78,17 @@ export default function Jogos() {
         <p className="mt-1 text-tinta-suave">Desafios novos todo dia, à meia-noite (horário de Brasília).</p>
       </header>
 
+      <Link
+        href="/jogos/placar"
+        className="flex items-center justify-between gap-3 rounded-2xl bg-tinta px-5 py-4 text-tela transition-opacity hover:opacity-90"
+      >
+        <span>
+          <span className="block font-display text-lg font-semibold">Placar de hoje</span>
+          <span className="block text-sm opacity-80">Compare seus resultados com amigos e com todo mundo.</span>
+        </span>
+        <span aria-hidden className="text-2xl">›</span>
+      </Link>
+
       {/* Dex do Dia */}
       <Link
         href="/jogos/dex-do-dia"

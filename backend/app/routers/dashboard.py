@@ -73,6 +73,7 @@ def _avaliar_tudo(db: Session, user: User):
     est = estatisticas.calcular(db, user)
     status_conquistas, novas = svc_conquistas.avaliar(db, user, est)
     n = svc_nivel.calcular(db, user, est)
+    svc_nivel.guardar_nivel_atual(db, user, n)
     subiu = svc_nivel.registrar_subida(db, user, n)
     n.nivel_maximo = user.nivel_maximo
     return est, status_conquistas, novas, n, subiu
@@ -143,7 +144,9 @@ def verificar_conquistas(
 @router.get("/nivel", response_model=NivelOut)
 def obter_nivel(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     est = estatisticas.calcular(db, current_user)
-    return _nivel_out(svc_nivel.calcular(db, current_user, est))
+    n = svc_nivel.calcular(db, current_user, est)
+    svc_nivel.guardar_nivel_atual(db, current_user, n)
+    return _nivel_out(n)
 
 
 @router.put("/nivel/titulo", response_model=NivelOut)

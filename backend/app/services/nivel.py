@@ -122,6 +122,14 @@ def calcular(db: Session, user: User, est: Estatisticas) -> Nivel:
     )
 
 
+def guardar_nivel_atual(db: Session, user: User, n: Nivel) -> None:
+    """Guarda o nível de agora em users.nivel_atual (o placar lê de lá)."""
+    if user.nivel_atual != n.nivel:
+        user.nivel_atual = n.nivel
+        db.commit()
+        db.refresh(user)
+
+
 def registrar_subida(db: Session, user: User, n: Nivel) -> list[int]:
     """
     Se o nível atual passou do maior já alcançado, guarda o novo máximo e devolve

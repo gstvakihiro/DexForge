@@ -1018,6 +1018,11 @@ function TelaFim({
           rerolls={rerollsUsados}
           time={time}
         />
+        {doDia && (
+          <Link href="/jogos/placar?jogo=liga" className="px-2 py-2.5 text-sm font-semibold text-tinta hover:underline">
+            Placar de hoje
+          </Link>
+        )}
         <button type="button" onClick={onInicio} className="px-2 py-2.5 text-sm font-semibold text-tinta-suave hover:text-tinta">
           Voltar ao início
         </button>

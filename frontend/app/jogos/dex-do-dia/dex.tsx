@@ -524,6 +524,9 @@ function Acerto({
           </Link>
         )}
       </div>
+      <Link href="/jogos/placar" className="text-center text-sm font-semibold text-tinta underline-offset-4 hover:underline">
+        Ver o placar de hoje
+      </Link>
       {aviso && (
         <p role="status" className="text-sm text-tinta-suave">
           {aviso}
