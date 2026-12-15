@@ -60,6 +60,7 @@ class FontesXP(BaseModel):
     geracoes: int
     conquistas: int
     liga: int
+    dex: int
 
 
 class NivelOut(BaseModel):

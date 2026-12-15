@@ -107,6 +107,7 @@ def calcular(db: Session, user: User, est: Estatisticas) -> Nivel:
         "geracoes": geracoes_completas * XP_POR_GERACAO,
         "conquistas": conquistas * XP_POR_CONQUISTA,
         "liga": xp_da_liga(db, user),
+        "dex": est.dex_xp,
     }
     xp = sum(fontes.values())
     nivel = nivel_do_xp(xp)

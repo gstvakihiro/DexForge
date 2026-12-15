@@ -8,12 +8,45 @@ import { useEffect, useState } from "react";
 import { EVENTO_NIVEL_MUDOU, getNivel } from "@/lib/nivel";
 import InterruptorTema from "@/components/botao-tema";
 
+// Ícones da barra de navegação do celular (traço, na cor do texto)
+const ICONES: Record<string, React.ReactNode> = {
+  "/pokemon": (
+    <>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="M15.5 15.5 L21 21" />
+    </>
+  ),
+  "/comparar": (
+    <>
+      <rect x="3" y="4" width="7" height="16" rx="2" />
+      <rect x="14" y="4" width="7" height="16" rx="2" />
+    </>
+  ),
+  "/times": (
+    <>
+      <circle cx="8" cy="8" r="3.5" />
+      <circle cx="17" cy="9" r="2.8" />
+      <path d="M2.5 20 C3 15.5 13 15.5 13.5 20 M14 15.2 C17.5 14.3 21.2 15.8 21.5 20" />
+    </>
+  ),
+  "/colecao": <path d="M12 20 C6 16 3 12.5 3 9 A4.5 4.5 0 0 1 12 6.5 A4.5 4.5 0 0 1 21 9 C21 12.5 18 16 12 20 Z" />,
+  "/jogos": (
+    <>
+      <rect x="2.5" y="7" width="19" height="11" rx="5" />
+      <path d="M7.5 10.5 V14.5 M5.5 12.5 H9.5" />
+      <circle cx="15.5" cy="11.5" r="0.8" fill="currentColor" />
+      <circle cx="17.5" cy="13.5" r="0.8" fill="currentColor" />
+    </>
+  ),
+};
+
 const NAVEGACAO = [
   { href: "/pokemon", label: "Pokédex" },
   { href: "/comparar", label: "Comparar" },
   { href: "/times", label: "Times" },
   { href: "/colecao", label: "Coleção" },
-  { href: "/liga", label: "Liga" },
+  // A Liga e o Dex do Dia ficam dentro de Jogos
+  { href: "/jogos", label: "Jogos", tambem: ["/liga"] },
 ];
 
 interface Props {
@@ -30,11 +63,13 @@ export default function Aparelho({ children }: Props) {
   const nivel = useNivelDoTopo(logado);
 
   function ativo(href: string) {
-    return pathname === href || pathname.startsWith(`${href}/`);
+    const extras = NAVEGACAO.find((n) => n.href === href)?.tambem ?? [];
+    return [href, ...extras].some((h) => pathname === h || pathname.startsWith(`${h}/`));
   }
 
   return (
-    <div className="min-h-screen bg-carcaca px-2 pb-4 pt-3 sm:px-5 sm:pb-6 sm:pt-5">
+    // No celular, espaço embaixo pra barra de navegação fixa
+    <div className="min-h-screen bg-carcaca px-2 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-3 sm:px-5 sm:pt-5 md:pb-6">
       <div className="mx-auto max-w-6xl">
         {/* Topo do aparelho */}
         <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1 sm:flex-nowrap sm:gap-5 sm:px-2">
@@ -105,22 +140,6 @@ export default function Aparelho({ children }: Props) {
           </div>
         </header>
 
-        {/* Navegação no celular: uma linha de "botões" logo abaixo do topo */}
-        <nav aria-label="Principal" className="mt-3 flex gap-1 overflow-x-auto px-1 md:hidden">
-          {NAVEGACAO.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={ativo(item.href) ? "page" : undefined}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 font-display text-sm font-semibold ${
-                ativo(item.href) ? "bg-white text-casco" : "bg-carcaca-sombra/60 text-white"
-              }`}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
         {/* Dobradiça: a linha em degrau do topo do aparelho */}
         <svg
           className="mt-3 block h-5 w-full sm:mt-4 sm:h-6"
@@ -144,6 +163,44 @@ export default function Aparelho({ children }: Props) {
           </main>
         </div>
       </div>
+
+      {/* Navegação no celular: barra fixa embaixo, ao alcance do polegar */}
+      <nav
+        aria-label="Principal"
+        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-white/15 bg-carcaca-sombra px-1 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-2 md:hidden"
+      >
+        {NAVEGACAO.map((item) => {
+          const atual = ativo(item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={atual ? "page" : undefined}
+              className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 ${atual ? "text-white" : "text-white/75"}`}
+            >
+              <span
+                className={`flex rounded-full px-4 py-1 transition-colors ${atual ? "bg-white text-casco" : ""}`}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="size-[22px]"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  {ICONES[item.href]}
+                </svg>
+              </span>
+              <span className={`max-w-full truncate text-[11px] ${atual ? "font-semibold" : "font-medium"}`}>
+                {item.label}
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }

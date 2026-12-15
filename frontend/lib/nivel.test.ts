@@ -7,7 +7,7 @@ const base: Nivel = {
   xp: 170,
   xp_do_nivel: 100,
   xp_do_proximo: 240,
-  fontes: { pokedex: 170, geracoes: 0, conquistas: 0, liga: 0 },
+  fontes: { pokedex: 170, geracoes: 0, conquistas: 0, liga: 0, dex: 0 },
   nivel_maximo: 2,
   titulo_escolhido: null,
   titulos: [],

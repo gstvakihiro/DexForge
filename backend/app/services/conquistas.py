@@ -69,6 +69,12 @@ CONQUISTAS: list[Conquista] = [
               lambda e: e.titulos_sem_reroll),
     Conquista("campeao_do_dia", "📅", "Campeão do Dia", "Seja campeão na Liga do Dia", 1,
               lambda e: e.titulos_do_dia),
+    Conquista("de_primeira", "⚡", "De primeira", "Acerte o Dex do Dia no 1º palpite", 1,
+              lambda e: e.dex_de_primeira),
+    Conquista("olho_afiado", "👁️", "Olho afiado", "Acerte a Sombra do Dex do Dia em até 2 palpites", 1,
+              lambda e: e.dex_sombra_rapida),
+    Conquista("semana_seguida", "📆", "Uma semana seguida", "Acerte o Dex do Dia 7 dias seguidos", 7,
+              lambda e: e.dex_maior_sequencia),
     Conquista("mestre_pokemon", "👑", "Mestre Pokémon", "Complete a Pokédex Nacional", TOTAL_POKEDEX_NACIONAL,
               lambda e: e.capturados),
 ]

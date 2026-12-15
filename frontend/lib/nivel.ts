@@ -11,7 +11,7 @@ export interface Nivel {
   xp: number;
   xp_do_nivel: number;
   xp_do_proximo: number | null;
-  fontes: { pokedex: number; geracoes: number; conquistas: number; liga: number };
+  fontes: { pokedex: number; geracoes: number; conquistas: number; liga: number; dex: number };
   nivel_maximo: number;
   titulo_escolhido: number | null;
   titulos: { nivel: number; titulo: string; desbloqueado: boolean }[];

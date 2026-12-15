@@ -39,7 +39,7 @@ comparador, team builder, painel e conquistas — projeto de portfólio full sta
     </td>
     <td width="50%">
       <img src="docs/img/painel.webp" alt="Painel com progresso e conquistas" />
-      <p><b>Painel e conquistas</b> — progresso por geração e por tipo, atividade recente e 18 conquistas com aviso ao desbloquear.</p>
+      <p><b>Painel e conquistas</b> — progresso por geração e por tipo, atividade recente e 21 conquistas com aviso ao desbloquear.</p>
     </td>
   </tr>
   <tr>
@@ -68,9 +68,16 @@ tentativa; o resultado se compartilha com uma trilha de quadradinhos (🟩🟩�
 cuja prévia mostra o time e até onde a pessoa chegou. Com login, o recorde fica na conta e
 a Liga libera 5 conquistas.
 
+O **Dex do Dia** é um jogo diário de adivinhar o Pokémon, igual para todo mundo, em dois modos:
+no **Clássico**, cada palpite mostra o que ele tem em comum com o secreto (tipos, geração, cor,
+estágio na evolução, altura e peso); na **Sombra**, a silhueta começa bem de perto e se afasta a
+cada erro. Nenhum Pokémon se repete no mesmo ano, e quem tem conta acumula sequência de dias,
+XP e conquistas. A Liga e o Dex do Dia ficam juntos na aba **Jogos**, e no celular a navegação
+é uma barra fixa embaixo, ao alcance do polegar.
+
 Quem tem conta ganha **XP e níveis** (de 1 a 30): 10 XP por captura, 500 por geração completa,
-100 por conquista e XP na Liga (a do Dia vale o dobro; ligas livres rendem só as 5 primeiras do
-dia). Cada nível desbloqueia um título, e a pessoa escolhe qual exibir no Painel. O XP acompanha
+100 por conquista, até 60 por acerto no Dex do Dia e XP na Liga (a do Dia vale o dobro; ligas
+livres rendem só as 5 primeiras do dia). Cada nível desbloqueia um título, e a pessoa escolhe qual exibir no Painel. O XP acompanha
 a Pokédex de verdade (desmarcar uma captura tira o XP dela), mas os títulos ganhos ficam.
 
 Também tem **modo escuro** (segue o tema do sistema, com um interruptor no topo do aparelho),

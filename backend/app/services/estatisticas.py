@@ -12,7 +12,9 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app.models.dex_do_dia import DexAcerto
 from app.models.liga import PARTIDAS_DA_LIGA, LigaResultado
+from app.services.dex_do_dia import maior_sequencia, xp_do_acerto
 from app.models.team import Team
 from app.models.user import User
 from app.models.user_pokemon import UserPokemon
@@ -46,6 +48,11 @@ class Estatisticas:
     melhor_liga: int = 0
     titulos_sem_reroll: int = 0
     titulos_do_dia: int = 0
+    # Dex do Dia
+    dex_xp: int = 0
+    dex_de_primeira: int = 0
+    dex_sombra_rapida: int = 0
+    dex_maior_sequencia: int = 0
 
     @property
     def capturados(self) -> int:
@@ -103,6 +110,14 @@ def calcular(db: Session, user: User) -> Estatisticas:
     est.melhor_liga = max((v for _, v, _ in ligas), default=0)
     est.titulos_sem_reroll = sum(1 for _, v, r in ligas if v == PARTIDAS_DA_LIGA and r == 0)
     est.titulos_do_dia = sum(1 for m, v, _ in ligas if m == "dia" and v == PARTIDAS_DA_LIGA)
+
+    acertos = db.execute(
+        select(DexAcerto.dia, DexAcerto.modo, DexAcerto.tentativas).where(DexAcerto.user_id == user.id)
+    ).all()
+    est.dex_xp = sum(xp_do_acerto(t) for _, _, t in acertos)
+    est.dex_de_primeira = sum(1 for _, _, t in acertos if t == 1)
+    est.dex_sombra_rapida = sum(1 for _, m, t in acertos if m == "sombra" and t <= 2)
+    est.dex_maior_sequencia = maior_sequencia({d for d, _, _ in acertos})
 
     est.times = len(times)
     est.maior_time = max((len(t.membros) for t in times), default=0)

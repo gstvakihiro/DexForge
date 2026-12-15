@@ -20,7 +20,7 @@ export default function AvisoServidor() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-x-0 bottom-4 z-50 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-2xl bg-moldura px-4 py-3 text-white shadow-[0_6px_0_0_#000] animate-[aparecer_0.3s_ease-out]"
+      className="fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 md:bottom-4 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-2xl bg-moldura px-4 py-3 text-white shadow-[0_6px_0_0_#000] animate-[aparecer_0.3s_ease-out]"
     >
       <span className="flex gap-1" aria-hidden>
         <span className="led size-2.5 animate-pulse rounded-full bg-led-amarelo" />

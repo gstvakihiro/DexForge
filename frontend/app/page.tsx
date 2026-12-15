@@ -12,7 +12,7 @@ const ATALHOS = [
   { href: "/comparar", titulo: "Comparar", texto: "Dois Pokémon lado a lado: stats e vantagem de tipo." },
   { href: "/times", titulo: "Times", texto: "Monte equipes de 6 e veja as fraquezas em comum." },
   { href: "/colecao", titulo: "Coleção", texto: "Seus favoritos, capturados e o progresso da Pokédex." },
-  { href: "/liga", titulo: "Liga", texto: "Monte um time por sorteio e enfrente 5 adversários." },
+  { href: "/jogos", titulo: "Jogos", texto: "Dex do Dia e Liga: desafios novos todo dia." },
 ];
 
 export default function Home() {

@@ -53,7 +53,7 @@ export default function ConquistaToaster() {
     // Largura presa à tela (não só em rem): com a fonte do sistema aumentada, o aviso
     // não passa da borda. No celular ocupa a largura toda, acima da barra do navegador.
     <div
-      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 flex flex-col gap-2 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-80 sm:max-w-[calc(100vw-2rem)]"
+      className="fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 flex flex-col gap-2 sm:inset-x-auto sm:right-4 sm:w-80 md:bottom-4 sm:max-w-[calc(100vw-2rem)]"
       role="status"
       aria-live="polite"
     >
