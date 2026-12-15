@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import InstalarApp from "@/components/instalar-app";
 import RandomPokemonButton from "@/components/random-pokemon-button";
 import TipoBadge from "@/components/ui/tipo-badge";
 import { corDoTipo, getRandomPokemon, numeroDex, type PokemonDetail } from "@/lib/pokemon";
@@ -144,6 +145,8 @@ export default function Home() {
           </Link>
         ))}
       </section>
+
+      <InstalarApp />
     </div>
   );
 }

@@ -69,7 +69,7 @@ export default function Aparelho({ children }: Props) {
 
   return (
     // No celular, espaço embaixo pra barra de navegação fixa
-    <div className="min-h-screen bg-carcaca px-2 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-3 sm:px-5 sm:pt-5 md:pb-6">
+    <div className="min-h-screen bg-carcaca px-2 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-5 sm:pt-5 md:pb-6">
       <div className="mx-auto max-w-6xl">
         {/* Topo do aparelho */}
         <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1 sm:flex-nowrap sm:gap-5 sm:px-2">

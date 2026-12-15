@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 // Fontes servidas pelo próprio site (sem depender do Google Fonts)
 import "@fontsource/chakra-petch/500.css";
 import "@fontsource/chakra-petch/600.css";
@@ -32,6 +32,18 @@ export const metadata: Metadata = {
     type: "website",
   },
   twitter: { card: "summary_large_image", title: "DexForge", description: DESCRICAO },
+  // Instalado no iPhone: abre em tela cheia, com o nome certo embaixo do ícone
+  appleWebApp: { capable: true, title: "DexForge", statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = {
+  // A cor da barra do navegador e do app instalado acompanha a carcaça do aparelho
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#c4122f" },
+    { media: "(prefers-color-scheme: dark)", color: "#8f0d22" },
+  ],
+  // Deixa a barra de navegação de baixo respeitar a área do gesto do iPhone
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
