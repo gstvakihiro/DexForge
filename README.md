@@ -3,7 +3,8 @@
 ![CI](https://github.com/gstvakihiro/DexForge/actions/workflows/ci.yml/badge.svg)
 
 **Uma Pokédex completa, com cara de aparelho.** Busca, ficha detalhada, coleção pessoal,
-comparador, team builder, painel e conquistas — projeto de portfólio full stack.
+comparador, team builder, painel com níveis e conquistas, jogos diários (Dex do Dia e Liga)
+com placar entre amigos — projeto de portfólio full stack, instalável como app no celular.
 
 🌐 **Acesse:** [dexforge-zeta.vercel.app](https://dexforge-zeta.vercel.app)
 
@@ -91,6 +92,10 @@ Também tem **modo escuro** (segue o tema do sistema, com um interruptor no topo
 login com Google, prévia com imagem ao compartilhar links (inclusive uma por Pokémon)
 e navegação por teclado com foco visível.
 
+O DexForge é **instalável como app** (PWA): no Android e no computador pelo botão "Instalar o
+app" da página inicial ou pelo menu do navegador; no iPhone, em Compartilhar › Adicionar à Tela
+de Início. Ele abre em tela cheia, com ícone próprio e atalhos para o Dex do Dia, a Liga e a Pokédex.
+
 ## Stack
 
 **Frontend:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4
@@ -172,11 +177,14 @@ A cada push, o GitHub Actions roda as duas suítes:
 
 - **Backend (pytest):** contra um PostgreSQL de verdade, aplicando as migrações num banco vazio.
   Cobre busca e ficha, formas e evoluções ramificadas, coleção, times (inclusive o isolamento
-  entre usuários), conquistas com requisições simultâneas, tokens JWT e o cache.
+  entre usuários), conquistas com requisições simultâneas, níveis e XP, Liga do Dia (uma
+  tentativa por dia), Dex do Dia (sequência e acertos repetidos), nome de treinador, seguir,
+  perfil privado e a ordem do placar, tokens JWT e o cache.
   A PokéAPI é trocada por dados fixos, então os testes não dependem de internet.
 - **Frontend (Vitest):** tabela de tipos conferida com as contagens oficiais, contraste
-  dos badges de tipo, formatação e as regras da Liga (sorteio, rerolls, raridade dos lendários,
-  dificuldade crescente e batalha).
+  dos badges de tipo, formatação, as regras da Liga (sorteio, rerolls, raridade dos lendários,
+  dificuldade crescente e batalha), os níveis e as regras do Dex do Dia (Pokémon do dia sem
+  repetir no ano, comparação das pistas, pontuação e sequência).
 
 ```bash
 # Backend (precisa de um PostgreSQL; ajuste o DATABASE_URL)
