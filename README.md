@@ -39,8 +39,8 @@ com placar entre amigos — projeto de portfólio full stack, instalável como a
       <p><b>Team Builder</b> — times de até 6, com fraquezas em comum e cobertura ofensiva calculadas pela tabela de tipos.</p>
     </td>
     <td width="50%">
-      <img src="docs/img/painel.webp" alt="Painel com progresso e conquistas" />
-      <p><b>Painel e conquistas</b> — progresso por geração e por tipo, atividade recente e 21 conquistas com aviso ao desbloquear.</p>
+      <img src="docs/img/painel.webp" alt="Painel com nível, XP, progresso e conquistas" />
+      <p><b>Painel, níveis e conquistas</b> — nível de 1 a 30 com títulos, XP por fonte, progresso por geração e por tipo e 21 conquistas com aviso ao desbloquear.</p>
     </td>
   </tr>
   <tr>
@@ -51,7 +51,24 @@ com placar entre amigos — projeto de portfólio full stack, instalável como a
     <td width="50%" align="center">
       <img src="docs/img/celular-ficha.webp" alt="Ficha no celular" width="45%" />
       <img src="docs/img/celular-home.webp" alt="Página inicial no celular" width="45%" />
-      <p><b>Responsivo</b> — pensado também para o celular.</p>
+      <p><b>Responsivo</b> — pensado também para o celular, com a navegação numa barra embaixo.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/img/dex-do-dia.webp" alt="Dex do Dia no modo Clássico, com quatro palpites comparados ao Pokémon secreto" />
+      <p><b>Dex do Dia</b> — adivinhe o Pokémon do dia pelas pistas (Clássico) ou pela silhueta (Sombra), com sequência de dias.</p>
+    </td>
+    <td width="50%">
+      <img src="docs/img/liga.webp" alt="Batalha da Liga num ginásio em pixel art" />
+      <p><b>Liga</b> — monte um time na sorte e enfrente 5 adversários, do Rival ao Campeão, com a Liga do Dia igual para todos.</p>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="docs/img/celular-placar.webp" alt="Placar de hoje do Dex do Dia entre amigos" width="30%" />
+      <img src="docs/img/celular-perfil.webp" alt="Perfil público de treinador" width="30%" />
+      <p><b>Placar e perfil público</b> — siga amigos, compare os jogos do dia e mostre nível, conquistas e time favorito.</p>
     </td>
   </tr>
 </table>
