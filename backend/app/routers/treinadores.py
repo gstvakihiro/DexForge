@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.db.database import get_db
 from app.models.conquista import UserConquista
 from app.models.dex_do_dia import DexAcerto
+from app.models.duelo import DueloResultado
 from app.models.grade import GradeResultado
 from app.models.liga import LigaResultado
 from app.models.maior_menor import MaiorMenorRecorde
@@ -160,6 +161,15 @@ def _dia_de(db: Session, ids: list[uuid.UUID], dia: date) -> tuple[dict[uuid.UUI
             resultado[user_id].grade_acertos = acertos
             resultado[user_id].grade_raridade = raridade(respostas, jogadores, por_casa)[1]
             momento[("grade", user_id)] = criado
+    for user_id, venceu, cartas, rodadas, criado in db.execute(
+        select(DueloResultado.user_id, DueloResultado.venceu, DueloResultado.cartas, DueloResultado.rodadas, DueloResultado.criado_em).where(
+            DueloResultado.user_id.in_(ids), DueloResultado.modo == "dia", DueloResultado.dia == dia
+        )
+    ):
+        resultado[user_id].duelo_venceu = venceu
+        resultado[user_id].duelo_cartas = cartas
+        resultado[user_id].duelo_rodadas = rodadas
+        momento[("duelo", user_id)] = criado
     return resultado, momento
 
 
@@ -196,6 +206,9 @@ def perfil(
     grades_completas = db.scalar(
         select(func.count()).where(GradeResultado.user_id == user.id, GradeResultado.acertos == 9)
     ) or 0
+    vitorias_duelo = db.scalar(
+        select(func.count()).where(DueloResultado.user_id == user.id, DueloResultado.venceu.is_(True))
+    ) or 0
     recorde_maior_menor = db.scalar(
         select(func.max(MaiorMenorRecorde.recorde)).where(MaiorMenorRecorde.user_id == user.id)
     )
@@ -230,6 +243,7 @@ def perfil(
         melhor_liga=melhor_liga,
         grades_completas=grades_completas,
         recorde_maior_menor=recorde_maior_menor,
+        vitorias_duelo=vitorias_duelo,
         time_favorito=time.nome if time else None,
         time=[MembroDoTime(pokemon_id=m.pokemon_id, pokemon_nome=m.pokemon_nome) for m in time.membros] if time else [],
         conquistas_recentes=[
@@ -280,6 +294,8 @@ def _jogou(jogo: str, h: HojeDoTreinador) -> bool:
         return h.classico is not None or h.sombra is not None
     if jogo == "grade":
         return h.grade_acertos is not None
+    if jogo == "duelo":
+        return h.duelo_venceu is not None
     return h.liga_vitorias is not None
 
 
@@ -292,12 +308,17 @@ def _chave(jogo: str, user_id, h: HojeDoTreinador, momentos) -> tuple:
         return (-modos, (h.classico or 0) + (h.sombra or 0), quando)
     if jogo == "grade":
         return (-(h.grade_acertos or 0), h.grade_raridade or 0, quando)
+    if jogo == "duelo":
+        # Quem venceu fica na frente (menos rodadas primeiro); quem perdeu, por cartas na mão
+        if h.duelo_venceu:
+            return (0, h.duelo_rodadas or 0, quando)
+        return (1, -(h.duelo_cartas or 0), quando)
     return (-(h.liga_vitorias or 0), h.liga_rerolls or 0, quando)
 
 
 @router.get("/placar", response_model=PlacarOut)
 def placar(
-    jogo: str = Query("dex", pattern="^(dex|liga|grade)$"),
+    jogo: str = Query("dex", pattern="^(dex|liga|grade|duelo)$"),
     escopo: str = Query("amigos", pattern="^(amigos|todos)$"),
     current_user: User | None = Depends(get_usuario_opcional),
     db: Session = Depends(get_db),
@@ -326,6 +347,8 @@ def placar(
             jogaram = select(DexAcerto.user_id).where(DexAcerto.dia == hoje)
         elif jogo == "grade":
             jogaram = select(GradeResultado.user_id).where(GradeResultado.dia == hoje)
+        elif jogo == "duelo":
+            jogaram = select(DueloResultado.user_id).where(DueloResultado.modo == "dia", DueloResultado.dia == hoje)
         else:
             jogaram = select(LigaResultado.user_id).where(LigaResultado.modo == "dia", LigaResultado.dia == hoje)
         pessoas = list(db.scalars(select(User).where(User.id.in_(jogaram), publicos)))

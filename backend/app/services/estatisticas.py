@@ -15,10 +15,12 @@ from sqlalchemy.orm import Session, selectinload
 from app.models.dex_do_dia import DexAcerto
 from app.models.grade import GradeResultado
 from app.models.maior_menor import MaiorMenorRecorde
+from app.models.duelo import CARTAS_DO_DUELO, DueloResultado
 from app.models.liga import PARTIDAS_DA_LIGA, LigaResultado
 from app.services.dex_do_dia import maior_sequencia, xp_do_acerto
 from app.services.grade import CASAS, xp_da_grade
 from app.services.maior_menor import xp_dos_recordes
+from app.services.duelo import xp_dos_duelos
 from app.models.team import Team
 from app.models.user import User
 from app.models.user_pokemon import UserPokemon
@@ -64,6 +66,12 @@ class Estatisticas:
     maior_menor_xp: int = 0
     maior_menor_recorde: int = 0
     """O maior recorde entre os modos do Maior ou Menor"""
+    duelo_xp: int = 0
+    duelo_vitorias: int = 0
+    duelo_baralho_inteiro: int = 0
+    """Vitórias ficando com as 20 cartas"""
+    duelo_sem_truques: int = 0
+    """Vitórias sem usar Espiar, Trocar nem Turbo"""
 
     @property
     def capturados(self) -> int:
@@ -142,6 +150,17 @@ def calcular(db: Session, user: User) -> Estatisticas:
     )
     est.maior_menor_xp = xp_dos_recordes(recordes)
     est.maior_menor_recorde = max(recordes.values(), default=0)
+
+    duelos = db.execute(
+        select(
+            DueloResultado.modo, DueloResultado.dia, DueloResultado.nivel, DueloResultado.venceu,
+            DueloResultado.criado_em, DueloResultado.cartas, DueloResultado.usou_truques,
+        ).where(DueloResultado.user_id == user.id)
+    ).all()
+    est.duelo_xp = xp_dos_duelos((m, d, n, v, c) for m, d, n, v, c, _, _ in duelos)
+    est.duelo_vitorias = sum(1 for d in duelos if d.venceu)
+    est.duelo_baralho_inteiro = sum(1 for d in duelos if d.venceu and d.cartas == CARTAS_DO_DUELO)
+    est.duelo_sem_truques = sum(1 for d in duelos if d.venceu and not d.usou_truques)
 
     est.times = len(times)
     est.maior_time = max((len(t.membros) for t in times), default=0)

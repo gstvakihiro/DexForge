@@ -38,6 +38,10 @@ class HojeDoTreinador(BaseModel):
     """Casas preenchidas na Grade do Dia (None = ainda não jogou)"""
     grade_raridade: int | None = None
     """Pontos de raridade da Grade (menor = mais original)"""
+    duelo_venceu: bool | None = None
+    """Venceu o Duelo do Dia? (None = ainda não jogou)"""
+    duelo_cartas: int | None = None
+    duelo_rodadas: int | None = None
 
 
 class MembroDoTime(BaseModel):
@@ -64,6 +68,8 @@ class PerfilOut(BaseModel):
     grades_completas: int
     """Quantas vezes preencheu as 9 casas da Grade do Dia"""
     recorde_maior_menor: int | None
+    vitorias_duelo: int
+    """Vitórias no Duelo de stats, somando o do dia e o livre"""
     """Maior sequência no Maior ou Menor, entre todos os modos (None = nunca jogou)"""
     """Mais vitórias numa liga (None = nunca jogou)"""
     time_favorito: str | None
@@ -91,7 +97,7 @@ class LinhaDoPlacar(BaseModel):
 
 
 class PlacarOut(BaseModel):
-    jogo: Literal["dex", "liga", "grade"]
+    jogo: Literal["dex", "liga", "grade", "duelo"]
     escopo: Literal["amigos", "todos"]
     dia: date
     linhas: list[LinhaDoPlacar]

@@ -11,6 +11,7 @@ const FONTES: { chave: keyof Nivel["fontes"]; rotulo: string; como: string }[] =
   { chave: "dex", rotulo: "Dex do Dia", como: "até 60 por acerto" },
   { chave: "grade", rotulo: "Grade do Dia", como: "10 por casa" },
   { chave: "maior_menor", rotulo: "Maior ou Menor", como: "5 por ponto de recorde" },
+  { chave: "duelo", rotulo: "Duelo de stats", como: "60 no do dia, 30 no livre" },
 ];
 
 const numero = new Intl.NumberFormat("pt-BR");
@@ -87,7 +88,7 @@ export default function CartaoNivel({ inicial }: { inicial: Nivel }) {
       </div>
 
       {/* De onde veio o XP */}
-      <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+      <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {FONTES.map((f) => (
           <div key={f.chave} className="rounded-xl bg-tela px-3 py-2.5">
             <dt className="text-xs text-tinta-suave">{f.rotulo}</dt>

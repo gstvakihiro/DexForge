@@ -8,6 +8,7 @@ import { sequenciaDeDias, useDexDoDia } from "@/lib/dex-do-dia/historico";
 import { MODOS, NOME_DO_MODO } from "@/lib/dex-do-dia/regras";
 import { useGradeDeHoje } from "@/lib/grade/historico";
 import { obterRecordes } from "@/lib/maior-menor/api";
+import { useDueloDoDia } from "@/lib/duelo/historico";
 import { juntarRecordes, useRecordes } from "@/lib/maior-menor/historico";
 import { useLigaDeHoje } from "@/lib/liga/historico";
 import { ESTAGIOS } from "@/lib/liga/liga";
@@ -50,6 +51,12 @@ export default function Jogos() {
   const liga = useLigaDeHoje();
   const grade = useGradeDeHoje();
   const recordes = useRecordes();
+  const duelo = useDueloDoDia();
+  const textoDuelo = !duelo?.partida
+    ? "Duelo do Dia: ainda não jogou"
+    : duelo.partida.fase === "fim"
+      ? `Duelo do Dia: ${duelo.partida.voce.length > duelo.partida.rival.length ? "venceu" : duelo.partida.voce.length < duelo.partida.rival.length ? "perdeu" : "empatou"}`
+      : `Duelo do Dia: rodada ${duelo.partida.rodada}`;
   const recordeMaiorMenor = Math.max(0, ...Object.values(recordes).map(Number));
   useEffect(() => {
     if (logado) obterRecordes().then(juntarRecordes).catch(() => {});
@@ -198,6 +205,31 @@ export default function Jogos() {
         <div className="flex items-center justify-between gap-3">
           <span className="text-sm text-tinta-suave">{recordeMaiorMenor ? `Seu recorde: ${recordeMaiorMenor}` : "Sem limite de partidas"}</span>
           <span className="shrink-0 rounded-xl border-2 border-tinta px-4 py-2 font-display font-semibold text-tinta">Jogar</span>
+        </div>
+      </Link>
+
+      {/* Duelo de stats */}
+      <Link
+        href="/jogos/duelo"
+        className="flex flex-col gap-4 rounded-2xl border-2 border-tinta/10 bg-painel p-5 transition-colors hover:border-tinta"
+      >
+        <div className="flex items-center gap-4">
+          <div className="relative size-20 shrink-0 sm:size-24" aria-hidden>
+            <span className="absolute left-0 top-1 flex h-16 w-12 -rotate-6 items-center justify-center rounded-lg bg-[#2f6fdb] ring-2 ring-white sm:h-20 sm:w-14">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={sprite(6)} alt="" className="size-12 object-contain [image-rendering:pixelated]" />
+            </span>
+            <span className="absolute right-0 top-2 h-16 w-12 rotate-6 rounded-lg ring-2 ring-white [background:repeating-linear-gradient(135deg,#7c4dcc_0_6px,#6540ad_6px_12px)] sm:h-20 sm:w-14" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm text-tinta-suave">{hoje ? `Hoje · ${diaCurto(hoje)}` : "Hoje"}</p>
+            <h2 className="font-display text-2xl font-bold text-tinta">Duelo de stats</h2>
+            <p className="text-sm text-tinta-suave">Um jogo de cartas: escolha o stat, e o maior leva as duas. Ganha quem ficar com o baralho.</p>
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm text-tinta-suave">{textoDuelo}</span>
+          <span className="shrink-0 rounded-xl bg-casco px-5 py-2.5 font-display font-semibold text-white shadow-[0_4px_0_0_var(--color-casco-escuro)]">Jogar</span>
         </div>
       </Link>
 

@@ -83,6 +83,12 @@ CONQUISTAS: list[Conquista] = [
               lambda e: e.maior_menor_recorde),
     Conquista("enciclopedia", "🧠", "Enciclopédia ambulante", "Faça uma sequência de 25 no Maior ou Menor", 25,
               lambda e: e.maior_menor_recorde),
+    Conquista("primeiro_duelo", "⚔️", "Primeiro duelo", "Vença uma partida do Duelo de stats", 1,
+              lambda e: e.duelo_vitorias),
+    Conquista("baralho_inteiro", "🃏", "Baralho inteiro", "Vença um duelo ficando com as 20 cartas", 1,
+              lambda e: e.duelo_baralho_inteiro),
+    Conquista("sem_truques", "🎩", "Sem truques", "Vença um duelo sem usar Espiar, Trocar nem Turbo", 1,
+              lambda e: e.duelo_sem_truques),
     Conquista("mestre_pokemon", "👑", "Mestre Pokémon", "Complete a Pokédex Nacional", TOTAL_POKEDEX_NACIONAL,
               lambda e: e.capturados),
 ]

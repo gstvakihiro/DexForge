@@ -11,7 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.db.database import get_db
-from app.routers import auth, colecao, dashboard, dex_do_dia, grade, liga, maior_menor, pokemon, teams, treinadores
+from app.routers import auth, colecao, dashboard, dex_do_dia, duelo, grade, liga, maior_menor, pokemon, teams, treinadores
 
 app = FastAPI(
     title="DexForge API",
@@ -29,6 +29,7 @@ app.include_router(dex_do_dia.router)
 app.include_router(treinadores.router)
 app.include_router(grade.router)
 app.include_router(maior_menor.router)
+app.include_router(duelo.router)
 
 # Libera o frontend (rodando em outra porta) a fazer requisições pra essa API
 app.add_middleware(

@@ -175,3 +175,15 @@ body {
 @keyframes entra {
   from { opacity: 0; transform: translateX(24px); }
 }
+
+/* Duelo de stats: a carta do rival vira, a vencedora brilha e as barras crescem */
+@keyframes vira {
+  from { transform: rotateY(70deg); opacity: 0.3; }
+}
+@keyframes brilha {
+  0% { box-shadow: 0 0 0 0 rgb(31 138 76 / 0.6); }
+  100% { box-shadow: 0 0 0 18px transparent; }
+}
+@keyframes cresce {
+  from { width: 0; }
+}

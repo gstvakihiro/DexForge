@@ -39,8 +39,20 @@ function textoDoDex(h: HojeDoTreinador): string {
   return `${h.classico ?? h.sombra} palpites (só ${h.classico !== null ? "Clássico" : "Sombra"})`;
 }
 
+function textoDoDuelo(h: HojeDoTreinador): string {
+  if (h.duelo_venceu === null) return "ainda não jogou";
+  return h.duelo_venceu ? `venceu em ${h.duelo_rodadas} rodadas` : `perdeu com ${h.duelo_cartas} cartas`;
+}
+
 /** Quem foi melhor hoje: -1 = eu, 1 = a outra pessoa, 0 = empate ou não dá pra comparar. */
-function comparar(eu: HojeDoTreinador, outro: HojeDoTreinador, jogo: "dex" | "liga" | "grade"): number {
+function comparar(eu: HojeDoTreinador, outro: HojeDoTreinador, jogo: "dex" | "liga" | "grade" | "duelo"): number {
+  if (jogo === "duelo") {
+    if (eu.duelo_venceu === null || outro.duelo_venceu === null) return 0;
+    if (eu.duelo_venceu !== outro.duelo_venceu) return eu.duelo_venceu ? -1 : 1;
+    return eu.duelo_venceu
+      ? Math.sign((eu.duelo_rodadas ?? 0) - (outro.duelo_rodadas ?? 0))
+      : Math.sign((outro.duelo_cartas ?? 0) - (eu.duelo_cartas ?? 0));
+  }
   if (jogo === "grade") {
     if (eu.grade_acertos === null || outro.grade_acertos === null) return 0;
     if (eu.grade_acertos !== outro.grade_acertos) return eu.grade_acertos > outro.grade_acertos ? -1 : 1;
@@ -67,6 +79,12 @@ function HojeVocesDois({ perfil, meu }: { perfil: Perfil; meu: HojeDoTreinador }
       deles: outro.grade_acertos === null ? "ainda não jogou" : `${outro.grade_acertos}/9`,
       meu: meu.grade_acertos === null ? "ainda não jogou" : `${meu.grade_acertos}/9`,
       quem: comparar(meu, outro, "grade"),
+    },
+    {
+      jogo: "Duelo do Dia",
+      deles: textoDoDuelo(outro),
+      meu: textoDoDuelo(meu),
+      quem: comparar(meu, outro, "duelo"),
     },
     {
       jogo: "Liga do Dia",
@@ -251,6 +269,10 @@ export default function PerfilDoTreinador({ nome }: { nome: string }) {
         <Numero
           valor={perfil.recorde_maior_menor === null ? "—" : String(perfil.recorde_maior_menor)}
           detalhe={perfil.recorde_maior_menor === null ? "ainda não jogou o Maior ou Menor" : "recorde no Maior ou Menor"}
+        />
+        <Numero
+          valor={String(perfil.vitorias_duelo)}
+          detalhe={perfil.vitorias_duelo === 1 ? "vitória no Duelo de stats" : "vitórias no Duelo de stats"}
         />
       </div>
 

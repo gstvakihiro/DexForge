@@ -63,6 +63,7 @@ class FontesXP(BaseModel):
     dex: int
     grade: int
     maior_menor: int
+    duelo: int
 
 
 class NivelOut(BaseModel):

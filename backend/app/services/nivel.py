@@ -110,6 +110,7 @@ def calcular(db: Session, user: User, est: Estatisticas) -> Nivel:
         "dex": est.dex_xp,
         "grade": est.grade_xp,
         "maior_menor": est.maior_menor_xp,
+        "duelo": est.duelo_xp,
     }
     xp = sum(fontes.values())
     nivel = nivel_do_xp(xp)
