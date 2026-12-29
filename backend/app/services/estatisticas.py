@@ -14,9 +14,11 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.models.dex_do_dia import DexAcerto
 from app.models.grade import GradeResultado
+from app.models.maior_menor import MaiorMenorRecorde
 from app.models.liga import PARTIDAS_DA_LIGA, LigaResultado
 from app.services.dex_do_dia import maior_sequencia, xp_do_acerto
 from app.services.grade import CASAS, xp_da_grade
+from app.services.maior_menor import xp_dos_recordes
 from app.models.team import Team
 from app.models.user import User
 from app.models.user_pokemon import UserPokemon
@@ -59,6 +61,9 @@ class Estatisticas:
     grade_completas: int = 0
     grade_perfeitas: int = 0
     """Grades completas sem nenhum erro (9 palpites, 9 acertos)"""
+    maior_menor_xp: int = 0
+    maior_menor_recorde: int = 0
+    """O maior recorde entre os modos do Maior ou Menor"""
 
     @property
     def capturados(self) -> int:
@@ -131,6 +136,12 @@ def calcular(db: Session, user: User) -> Estatisticas:
     est.grade_xp = sum(xp_da_grade(a) for a, _ in grades)
     est.grade_completas = sum(1 for a, _ in grades if a == CASAS)
     est.grade_perfeitas = sum(1 for a, p in grades if a == CASAS and p == CASAS)
+
+    recordes = dict(
+        db.execute(select(MaiorMenorRecorde.modo, MaiorMenorRecorde.recorde).where(MaiorMenorRecorde.user_id == user.id)).all()
+    )
+    est.maior_menor_xp = xp_dos_recordes(recordes)
+    est.maior_menor_recorde = max(recordes.values(), default=0)
 
     est.times = len(times)
     est.maior_time = max((len(t.membros) for t in times), default=0)

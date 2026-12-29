@@ -7,6 +7,8 @@ import { obterResumoDex, type ResumoDex } from "@/lib/dex-do-dia/api";
 import { sequenciaDeDias, useDexDoDia } from "@/lib/dex-do-dia/historico";
 import { MODOS, NOME_DO_MODO } from "@/lib/dex-do-dia/regras";
 import { useGradeDeHoje } from "@/lib/grade/historico";
+import { obterRecordes } from "@/lib/maior-menor/api";
+import { juntarRecordes, useRecordes } from "@/lib/maior-menor/historico";
 import { useLigaDeHoje } from "@/lib/liga/historico";
 import { ESTAGIOS } from "@/lib/liga/liga";
 import { diaCurto } from "@/lib/liga/modo";
@@ -47,6 +49,11 @@ export default function Jogos() {
   const resumo = useResumoDex(logado);
   const liga = useLigaDeHoje();
   const grade = useGradeDeHoje();
+  const recordes = useRecordes();
+  const recordeMaiorMenor = Math.max(0, ...Object.values(recordes).map(Number));
+  useEffect(() => {
+    if (logado) obterRecordes().then(juntarRecordes).catch(() => {});
+  }, [logado]);
 
   const hoje = dex?.hoje ?? null;
   const deHoje = hoje ? dex?.historico[hoje] ?? {} : {};
@@ -168,6 +175,29 @@ export default function Jogos() {
           <span className="shrink-0 rounded-xl bg-casco px-5 py-2.5 font-display font-semibold text-white shadow-[0_4px_0_0_var(--color-casco-escuro)]">
             Jogar
           </span>
+        </div>
+      </Link>
+
+      {/* Maior ou Menor */}
+      <Link
+        href="/jogos/maior-ou-menor"
+        className="flex flex-col gap-4 rounded-2xl border-2 border-tinta/10 bg-painel p-5 transition-colors hover:border-tinta"
+      >
+        <div className="flex items-center gap-4">
+          <div className="relative flex size-20 shrink-0 items-center justify-center rounded-2xl bg-[#3B2A44] sm:size-24" aria-hidden>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={sprite(143)} alt="" className="absolute bottom-1 left-0 size-12 object-contain [image-rendering:pixelated] sm:size-14" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={sprite(25)} alt="" className="absolute right-0 top-1 size-10 object-contain [image-rendering:pixelated] sm:size-12" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="font-display text-2xl font-bold text-tinta">Maior ou Menor</h2>
+            <p className="text-sm text-tinta-suave">Qual é mais pesado, mais alto, mais rápido ou mais forte? Quantos você acerta seguidos?</p>
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm text-tinta-suave">{recordeMaiorMenor ? `Seu recorde: ${recordeMaiorMenor}` : "Sem limite de partidas"}</span>
+          <span className="shrink-0 rounded-xl border-2 border-tinta px-4 py-2 font-display font-semibold text-tinta">Jogar</span>
         </div>
       </Link>
 

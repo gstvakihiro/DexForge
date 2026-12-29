@@ -25,6 +25,7 @@ from app.models.liga import LigaResultado  # noqa: F401
 from app.models.dex_do_dia import DexAcerto  # noqa: F401
 from app.models.seguindo import Seguindo  # noqa: F401
 from app.models.grade import GradeResultado  # noqa: F401
+from app.models.maior_menor import MaiorMenorRecorde  # noqa: F401
 
 # Pega a URL do banco direto do nosso .env, em vez do alembic.ini
 config.set_main_option("sqlalchemy.url", settings.database_url)

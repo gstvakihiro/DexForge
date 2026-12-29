@@ -3,7 +3,7 @@
 ![CI](https://github.com/gstvakihiro/DexForge/actions/workflows/ci.yml/badge.svg)
 
 **Uma Pokédex completa, com cara de aparelho.** Busca, ficha detalhada, coleção pessoal,
-comparador, team builder, painel com níveis e conquistas, jogos diários (Dex do Dia, Grade do Dia e Liga)
+comparador, team builder, painel com níveis e conquistas, jogos (Dex do Dia, Grade do Dia, Maior ou Menor e Liga)
 com placar entre amigos — projeto de portfólio full stack, instalável como app no celular.
 
 🌐 **Acesse:** [dexforge-zeta.vercel.app](https://dexforge-zeta.vercel.app)
@@ -40,7 +40,7 @@ com placar entre amigos — projeto de portfólio full stack, instalável como a
     </td>
     <td width="50%">
       <img src="docs/img/painel.webp" alt="Painel com nível, XP, progresso e conquistas" />
-      <p><b>Painel, níveis e conquistas</b> — nível de 1 a 30 com títulos, XP por fonte, progresso por geração e por tipo e 23 conquistas com aviso ao desbloquear.</p>
+      <p><b>Painel, níveis e conquistas</b> — nível de 1 a 30 com títulos, XP por fonte, progresso por geração e por tipo e 25 conquistas com aviso ao desbloquear.</p>
     </td>
   </tr>
   <tr>
@@ -99,6 +99,11 @@ mesma para todo mundo, e o sorteio garante que toda casa tenha pelo menos 3 resp
 cada casa mostra quantos % dos jogadores escolheram o mesmo Pokémon, e a soma vira a pontuação
 de **raridade** (quanto menor, mais original).
 
+O **Maior ou Menor** é rápido e sem limite de partidas: aparecem dois Pokémon e você diz se o
+segundo tem mais ou menos peso, altura, velocidade ou stats somados (ou tudo misturado, no modo
+**Misto**). Empate conta como acerto, o desafiante nunca repete na partida nem fica colado no valor
+do outro, e o primeiro erro encerra a sequência. O recorde de cada modo fica na conta.
+
 Os jogos ficam juntos na aba **Jogos**, e no celular a navegação é uma barra fixa embaixo, ao
 alcance do polegar.
 
@@ -111,7 +116,7 @@ nunca são mostrados.
 
 Quem tem conta ganha **XP e níveis** (de 1 a 30): 10 XP por captura, 500 por geração completa,
 100 por conquista, até 60 por acerto no Dex do Dia, 10 por casa na Grade do Dia (mais 20 pela
-grade completa) e XP na Liga (a do Dia vale o dobro; ligas
+grade completa), 5 por ponto de recorde no Maior ou Menor e XP na Liga (a do Dia vale o dobro; ligas
 livres rendem só as 5 primeiras do dia). Cada nível desbloqueia um título, e a pessoa escolhe qual exibir no Painel. O XP acompanha
 a Pokédex de verdade (desmarcar uma captura tira o XP dela), mas os títulos ganhos ficam.
 
@@ -206,13 +211,15 @@ A cada push, o GitHub Actions roda as duas suítes:
   Cobre busca e ficha, formas e evoluções ramificadas, coleção, times (inclusive o isolamento
   entre usuários), conquistas com requisições simultâneas, níveis e XP, Liga do Dia (uma
   tentativa por dia), Dex do Dia (sequência e acertos repetidos), nome de treinador, seguir,
-  perfil privado e a ordem do placar, Grade do Dia (raridade, validação e XP), tokens JWT e o cache.
+  perfil privado e a ordem do placar, Grade do Dia (raridade, validação e XP),
+  recordes do Maior ou Menor (só sobem, e o XP vem da diferença), tokens JWT e o cache.
   A PokéAPI é trocada por dados fixos, então os testes não dependem de internet.
 - **Frontend (Vitest):** tabela de tipos conferida com as contagens oficiais, contraste
   dos badges de tipo, formatação, as regras da Liga (sorteio, rerolls, raridade dos lendários,
   dificuldade crescente e batalha), os níveis e as regras do Dex do Dia (Pokémon do dia sem
   repetir no ano, comparação das pistas, pontuação e sequência) e da Grade do Dia (um ano
-  inteiro de grades sorteadas, todas com resposta em toda casa).
+  inteiro de grades sorteadas, todas com resposta em toda casa) e do Maior ou Menor
+  (comparações, empate e desafiantes sem repetir).
 
 ```bash
 # Backend (precisa de um PostgreSQL; ajuste o DATABASE_URL)

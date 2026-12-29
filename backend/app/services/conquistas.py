@@ -79,6 +79,10 @@ CONQUISTAS: list[Conquista] = [
               lambda e: e.grade_completas),
     Conquista("sem_errar", "💎", "Sem errar nenhuma", "Complete a Grade do Dia sem gastar palpite à toa", 1,
               lambda e: e.grade_perfeitas),
+    Conquista("em_chamas", "🔥", "Em chamas", "Faça uma sequência de 10 no Maior ou Menor", 10,
+              lambda e: e.maior_menor_recorde),
+    Conquista("enciclopedia", "🧠", "Enciclopédia ambulante", "Faça uma sequência de 25 no Maior ou Menor", 25,
+              lambda e: e.maior_menor_recorde),
     Conquista("mestre_pokemon", "👑", "Mestre Pokémon", "Complete a Pokédex Nacional", TOTAL_POKEDEX_NACIONAL,
               lambda e: e.capturados),
 ]
