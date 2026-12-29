@@ -38,7 +38,7 @@ function RotuloDaRegra({ regra, lado }: { regra: Regra; lado: "linha" | "coluna"
     <div className={`flex flex-col justify-center gap-0.5 px-0.5 py-1 text-[13px] font-semibold leading-tight text-tinta sm:text-sm ${alinhamento}`}>
       {regra.tipo ? (
         <span
-          className="rounded-full px-2.5 py-0.5 font-bold"
+          className="max-w-full rounded-full px-2 py-0.5 text-xs font-bold sm:px-2.5 sm:text-sm"
           style={{ background: corDoTipo(regra.tipo), color: corDoTextoSobreTipo(regra.tipo) }}
         >
           {regra.texto.replace("Tipo ", "")}
@@ -222,7 +222,7 @@ function Tabuleiro({
   onAbrir: (casa: number) => void;
 }) {
   return (
-    <div className="grid grid-cols-[minmax(62px,0.7fr)_repeat(3,minmax(0,1fr))] gap-1.5 sm:gap-2.5" role="grid" aria-label="Grade do Dia">
+    <div className="grid grid-cols-[minmax(80px,0.8fr)_repeat(3,minmax(0,1fr))] gap-1.5 sm:gap-2.5" role="grid" aria-label="Grade do Dia">
       <div aria-hidden />
       {grade.colunas.map((c) => (
         <RotuloDaRegra key={c.id} regra={c} lado="coluna" />
