@@ -40,7 +40,12 @@ function textoDoDex(h: HojeDoTreinador): string {
 }
 
 /** Quem foi melhor hoje: -1 = eu, 1 = a outra pessoa, 0 = empate ou não dá pra comparar. */
-function comparar(eu: HojeDoTreinador, outro: HojeDoTreinador, jogo: "dex" | "liga"): number {
+function comparar(eu: HojeDoTreinador, outro: HojeDoTreinador, jogo: "dex" | "liga" | "grade"): number {
+  if (jogo === "grade") {
+    if (eu.grade_acertos === null || outro.grade_acertos === null) return 0;
+    if (eu.grade_acertos !== outro.grade_acertos) return eu.grade_acertos > outro.grade_acertos ? -1 : 1;
+    return Math.sign((eu.grade_raridade ?? 0) - (outro.grade_raridade ?? 0));
+  }
   if (jogo === "liga") {
     if (eu.liga_vitorias === null || outro.liga_vitorias === null) return 0;
     if (eu.liga_vitorias !== outro.liga_vitorias) return eu.liga_vitorias > outro.liga_vitorias ? -1 : 1;
@@ -57,6 +62,12 @@ function HojeVocesDois({ perfil, meu }: { perfil: Perfil; meu: HojeDoTreinador }
   const outro = perfil.hoje;
   const linhas: { jogo: string; deles: string; meu: string; quem: number }[] = [
     { jogo: "Dex do Dia", deles: textoDoDex(outro), meu: textoDoDex(meu), quem: comparar(meu, outro, "dex") },
+    {
+      jogo: "Grade do Dia",
+      deles: outro.grade_acertos === null ? "ainda não jogou" : `${outro.grade_acertos}/9`,
+      meu: meu.grade_acertos === null ? "ainda não jogou" : `${meu.grade_acertos}/9`,
+      quem: comparar(meu, outro, "grade"),
+    },
     {
       jogo: "Liga do Dia",
       deles: outro.liga_vitorias === null ? "ainda não jogou" : resultadoDaLiga(outro.liga_vitorias),

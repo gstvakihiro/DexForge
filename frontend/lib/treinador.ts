@@ -27,6 +27,9 @@ export interface HojeDoTreinador {
   sombra: number | null;
   liga_vitorias: number | null;
   liga_rerolls: number | null;
+  grade_acertos: number | null;
+  /** Pontos de raridade da Grade: quanto menor, mais original */
+  grade_raridade: number | null;
 }
 
 export interface Perfil {
@@ -51,7 +54,7 @@ export interface Perfil {
   meu_hoje: HojeDoTreinador | null;
 }
 
-export type JogoDoPlacar = "dex" | "liga";
+export type JogoDoPlacar = "dex" | "liga" | "grade";
 export type EscopoDoPlacar = "amigos" | "todos";
 
 export interface LinhaDoPlacar {

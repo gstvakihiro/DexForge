@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.db.database import get_db
 from app.models.conquista import UserConquista
 from app.models.dex_do_dia import DexAcerto
+from app.models.grade import GradeResultado
 from app.models.liga import LigaResultado
 from app.models.seguindo import Seguindo
 from app.models.team import Team
@@ -46,6 +47,7 @@ from app.services import treinador as regras
 from app.services.conquistas import CONQUISTAS
 from app.services.dex_do_dia import sequencia_atual
 from app.services.estatisticas import TOTAL_POKEDEX_NACIONAL
+from app.services.grade import contagem_do_dia, raridade
 
 router = APIRouter(tags=["treinadores"])
 
@@ -144,6 +146,19 @@ def _dia_de(db: Session, ids: list[uuid.UUID], dia: date) -> tuple[dict[uuid.UUI
         resultado[user_id].liga_vitorias = vitorias
         resultado[user_id].liga_rerolls = rerolls
         momento[("liga", user_id)] = criado
+    grades = db.execute(
+        select(GradeResultado.user_id, GradeResultado.respostas, GradeResultado.acertos, GradeResultado.criado_em).where(
+            GradeResultado.user_id.in_(ids), GradeResultado.dia == dia
+        )
+    ).all()
+    if grades:
+        jogadores, por_casa = contagem_do_dia(
+            db.scalars(select(GradeResultado.respostas).where(GradeResultado.dia == dia))
+        )
+        for user_id, respostas, acertos, criado in grades:
+            resultado[user_id].grade_acertos = acertos
+            resultado[user_id].grade_raridade = raridade(respostas, jogadores, por_casa)[1]
+            momento[("grade", user_id)] = criado
     return resultado, momento
 
 
@@ -254,22 +269,26 @@ def deixar_de_seguir(nome: str, current_user: User = Depends(get_current_user), 
 def _jogou(jogo: str, h: HojeDoTreinador) -> bool:
     if jogo == "dex":
         return h.classico is not None or h.sombra is not None
+    if jogo == "grade":
+        return h.grade_acertos is not None
     return h.liga_vitorias is not None
 
 
 def _chave(jogo: str, user_id, h: HojeDoTreinador, momentos) -> tuple:
     """Dex: quem fechou mais modos, depois menos palpites. Liga: mais longe, depois menos sorteios extras.
-    Empate: quem terminou primeiro."""
+    Grade: mais casas, depois mais original (menos pontos de raridade). Empate: quem terminou primeiro."""
     quando = momentos.get((jogo, user_id))
     if jogo == "dex":
         modos = (h.classico is not None) + (h.sombra is not None)
         return (-modos, (h.classico or 0) + (h.sombra or 0), quando)
+    if jogo == "grade":
+        return (-(h.grade_acertos or 0), h.grade_raridade or 0, quando)
     return (-(h.liga_vitorias or 0), h.liga_rerolls or 0, quando)
 
 
 @router.get("/placar", response_model=PlacarOut)
 def placar(
-    jogo: str = Query("dex", pattern="^(dex|liga)$"),
+    jogo: str = Query("dex", pattern="^(dex|liga|grade)$"),
     escopo: str = Query("amigos", pattern="^(amigos|todos)$"),
     current_user: User | None = Depends(get_usuario_opcional),
     db: Session = Depends(get_db),
@@ -296,6 +315,8 @@ def placar(
         # Só quem jogou hoje o jogo escolhido
         if jogo == "dex":
             jogaram = select(DexAcerto.user_id).where(DexAcerto.dia == hoje)
+        elif jogo == "grade":
+            jogaram = select(GradeResultado.user_id).where(GradeResultado.dia == hoje)
         else:
             jogaram = select(LigaResultado.user_id).where(LigaResultado.modo == "dia", LigaResultado.dia == hoje)
         pessoas = list(db.scalars(select(User).where(User.id.in_(jogaram), publicos)))

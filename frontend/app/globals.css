@@ -163,3 +163,10 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Casa da Grade do Dia que recebeu um palpite errado */
+@keyframes treme {
+  25% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
+}

@@ -13,8 +13,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.dex_do_dia import DexAcerto
+from app.models.grade import GradeResultado
 from app.models.liga import PARTIDAS_DA_LIGA, LigaResultado
 from app.services.dex_do_dia import maior_sequencia, xp_do_acerto
+from app.services.grade import CASAS, xp_da_grade
 from app.models.team import Team
 from app.models.user import User
 from app.models.user_pokemon import UserPokemon
@@ -53,6 +55,10 @@ class Estatisticas:
     dex_de_primeira: int = 0
     dex_sombra_rapida: int = 0
     dex_maior_sequencia: int = 0
+    grade_xp: int = 0
+    grade_completas: int = 0
+    grade_perfeitas: int = 0
+    """Grades completas sem nenhum erro (9 palpites, 9 acertos)"""
 
     @property
     def capturados(self) -> int:
@@ -118,6 +124,13 @@ def calcular(db: Session, user: User) -> Estatisticas:
     est.dex_de_primeira = sum(1 for _, _, t in acertos if t == 1)
     est.dex_sombra_rapida = sum(1 for _, m, t in acertos if m == "sombra" and t <= 2)
     est.dex_maior_sequencia = maior_sequencia({d for d, _, _ in acertos})
+
+    grades = db.execute(
+        select(GradeResultado.acertos, GradeResultado.palpites).where(GradeResultado.user_id == user.id)
+    ).all()
+    est.grade_xp = sum(xp_da_grade(a) for a, _ in grades)
+    est.grade_completas = sum(1 for a, _ in grades if a == CASAS)
+    est.grade_perfeitas = sum(1 for a, p in grades if a == CASAS and p == CASAS)
 
     est.times = len(times)
     est.maior_time = max((len(t.membros) for t in times), default=0)

@@ -3,7 +3,7 @@
 ![CI](https://github.com/gstvakihiro/DexForge/actions/workflows/ci.yml/badge.svg)
 
 **Uma Pokédex completa, com cara de aparelho.** Busca, ficha detalhada, coleção pessoal,
-comparador, team builder, painel com níveis e conquistas, jogos diários (Dex do Dia e Liga)
+comparador, team builder, painel com níveis e conquistas, jogos diários (Dex do Dia, Grade do Dia e Liga)
 com placar entre amigos — projeto de portfólio full stack, instalável como app no celular.
 
 🌐 **Acesse:** [dexforge-zeta.vercel.app](https://dexforge-zeta.vercel.app)
@@ -40,7 +40,7 @@ com placar entre amigos — projeto de portfólio full stack, instalável como a
     </td>
     <td width="50%">
       <img src="docs/img/painel.webp" alt="Painel com nível, XP, progresso e conquistas" />
-      <p><b>Painel, níveis e conquistas</b> — nível de 1 a 30 com títulos, XP por fonte, progresso por geração e por tipo e 21 conquistas com aviso ao desbloquear.</p>
+      <p><b>Painel, níveis e conquistas</b> — nível de 1 a 30 com títulos, XP por fonte, progresso por geração e por tipo e 23 conquistas com aviso ao desbloquear.</p>
     </td>
   </tr>
   <tr>
@@ -90,10 +90,19 @@ O **Dex do Dia** é um jogo diário de adivinhar o Pokémon, igual para todo mun
 no **Clássico**, cada palpite mostra o que ele tem em comum com o secreto (tipos, geração, cor,
 estágio na evolução, altura e peso); na **Sombra**, a silhueta começa bem de perto e se afasta a
 cada erro. Nenhum Pokémon se repete no mesmo ano, e quem tem conta acumula sequência de dias,
-XP e conquistas. A Liga e o Dex do Dia ficam juntos na aba **Jogos**, e no celular a navegação
-é uma barra fixa embaixo, ao alcance do polegar.
+XP e conquistas.
 
-O **placar de hoje** compara o Dex do Dia e a Liga do Dia com os amigos (é só seguir, sem
+A **Grade do Dia** é um tabuleiro 3×3: cada casa pede um Pokémon que cumpra a regra da linha e
+a da coluna (tipo, geração, estágio na evolução, lendário, peso, altura, velocidade, stats ou
+cor), com 9 palpites e sem repetir Pokémon. A grade sai de uma semente com a data, então é a
+mesma para todo mundo, e o sorteio garante que toda casa tenha pelo menos 3 respostas. No fim,
+cada casa mostra quantos % dos jogadores escolheram o mesmo Pokémon, e a soma vira a pontuação
+de **raridade** (quanto menor, mais original).
+
+Os jogos ficam juntos na aba **Jogos**, e no celular a navegação é uma barra fixa embaixo, ao
+alcance do polegar.
+
+O **placar de hoje** compara o Dex do Dia, a Grade do Dia e a Liga do Dia com os amigos (é só seguir, sem
 pedido de aceite) ou com todo mundo. Para aparecer, a pessoa escolhe um **nome de treinador**
 e ganha um **perfil público** (`/treinador/nome`) com nível, título, conquistas, time favorito
 e, para quem visita, um "hoje, vocês dois" comparando os resultados do dia. Ninguém aparece
@@ -101,7 +110,8 @@ antes de escolher o nome, o perfil pode ser desligado a qualquer momento, e nome
 nunca são mostrados.
 
 Quem tem conta ganha **XP e níveis** (de 1 a 30): 10 XP por captura, 500 por geração completa,
-100 por conquista, até 60 por acerto no Dex do Dia e XP na Liga (a do Dia vale o dobro; ligas
+100 por conquista, até 60 por acerto no Dex do Dia, 10 por casa na Grade do Dia (mais 20 pela
+grade completa) e XP na Liga (a do Dia vale o dobro; ligas
 livres rendem só as 5 primeiras do dia). Cada nível desbloqueia um título, e a pessoa escolhe qual exibir no Painel. O XP acompanha
 a Pokédex de verdade (desmarcar uma captura tira o XP dela), mas os títulos ganhos ficam.
 
@@ -196,12 +206,13 @@ A cada push, o GitHub Actions roda as duas suítes:
   Cobre busca e ficha, formas e evoluções ramificadas, coleção, times (inclusive o isolamento
   entre usuários), conquistas com requisições simultâneas, níveis e XP, Liga do Dia (uma
   tentativa por dia), Dex do Dia (sequência e acertos repetidos), nome de treinador, seguir,
-  perfil privado e a ordem do placar, tokens JWT e o cache.
+  perfil privado e a ordem do placar, Grade do Dia (raridade, validação e XP), tokens JWT e o cache.
   A PokéAPI é trocada por dados fixos, então os testes não dependem de internet.
 - **Frontend (Vitest):** tabela de tipos conferida com as contagens oficiais, contraste
   dos badges de tipo, formatação, as regras da Liga (sorteio, rerolls, raridade dos lendários,
   dificuldade crescente e batalha), os níveis e as regras do Dex do Dia (Pokémon do dia sem
-  repetir no ano, comparação das pistas, pontuação e sequência).
+  repetir no ano, comparação das pistas, pontuação e sequência) e da Grade do Dia (um ano
+  inteiro de grades sorteadas, todas com resposta em toda casa).
 
 ```bash
 # Backend (precisa de um PostgreSQL; ajuste o DATABASE_URL)

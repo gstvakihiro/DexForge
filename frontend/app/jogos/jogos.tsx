@@ -6,6 +6,7 @@ import { useLogado } from "@/lib/use-logado";
 import { obterResumoDex, type ResumoDex } from "@/lib/dex-do-dia/api";
 import { sequenciaDeDias, useDexDoDia } from "@/lib/dex-do-dia/historico";
 import { MODOS, NOME_DO_MODO } from "@/lib/dex-do-dia/regras";
+import { useGradeDeHoje } from "@/lib/grade/historico";
 import { useLigaDeHoje } from "@/lib/liga/historico";
 import { ESTAGIOS } from "@/lib/liga/liga";
 import { diaCurto } from "@/lib/liga/modo";
@@ -45,6 +46,7 @@ export default function Jogos() {
   const dex = useDexDoDia();
   const resumo = useResumoDex(logado);
   const liga = useLigaDeHoje();
+  const grade = useGradeDeHoje();
 
   const hoje = dex?.hoje ?? null;
   const deHoje = hoje ? dex?.historico[hoje] ?? {} : {};
@@ -70,6 +72,14 @@ export default function Jogos() {
         ? "Liga do Dia: você foi campeão!"
         : `Liga do Dia: parou ${ESTAGIOS[ligaDeHoje.vitorias].titulo === "Elite dos Quatro" ? "na" : "no"} ${ESTAGIOS[ligaDeHoje.vitorias].titulo}`
       : "A Liga do Dia de hoje está esperando você.";
+
+  const textoGrade = !grade
+    ? ""
+    : grade.partida.terminou
+      ? `Hoje: ${grade.partida.respostas.filter(Boolean).length} de 9`
+      : grade.partida.palpites > 0
+        ? `${9 - grade.partida.palpites} palpites restantes`
+        : "Ainda não jogou";
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
@@ -128,6 +138,34 @@ export default function Jogos() {
             )}
           </span>
           <span className="rounded-xl bg-casco px-5 py-2.5 font-display font-semibold text-white shadow-[0_4px_0_0_var(--color-casco-escuro)]">
+            Jogar
+          </span>
+        </div>
+      </Link>
+
+      {/* Grade do Dia */}
+      <Link
+        href="/jogos/grade"
+        className="flex flex-col gap-4 rounded-2xl border-2 border-tinta/10 bg-painel p-5 transition-colors hover:border-tinta"
+      >
+        <div className="flex items-center gap-4">
+          <div className="grid size-20 shrink-0 grid-cols-3 gap-1 rounded-2xl bg-[#1F3B33] p-2 sm:size-24" aria-hidden>
+            {[1, 0, 4, 0, 25, 0, 7, 0, 133].map((id, i) => (
+              <span key={i} className={`flex items-center justify-center rounded-[5px] ${id ? "bg-emerald-400/25" : "bg-white/10"}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {id ? <img src={sprite(id)} alt="" className="size-full object-contain [image-rendering:pixelated]" /> : null}
+              </span>
+            ))}
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm text-tinta-suave">{hoje ? `Hoje · ${diaCurto(hoje)}` : "Hoje"}</p>
+            <h2 className="font-display text-2xl font-bold text-tinta">Grade do Dia</h2>
+            <p className="text-sm text-tinta-suave">Em cada casa, um Pokémon que cumpra a regra da linha e a da coluna.</p>
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm text-tinta-suave">{textoGrade}</span>
+          <span className="shrink-0 rounded-xl bg-casco px-5 py-2.5 font-display font-semibold text-white shadow-[0_4px_0_0_var(--color-casco-escuro)]">
             Jogar
           </span>
         </div>

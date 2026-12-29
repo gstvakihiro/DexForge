@@ -34,7 +34,7 @@ function Abas<T extends string>({
   pilula?: boolean;
 }) {
   return (
-    <div role="tablist" aria-label={rotulo} className={pilula ? "flex gap-2" : "grid grid-cols-2 gap-1 rounded-2xl bg-tela-funda p-1"}>
+    <div role="tablist" aria-label={rotulo} className={pilula ? "flex gap-2" : "grid auto-cols-fr grid-flow-col gap-1 rounded-2xl bg-tela-funda p-1"}>
       {opcoes.map(([v, texto]) => {
         const ativo = v === valor;
         return (
@@ -46,7 +46,7 @@ function Abas<T extends string>({
             className={
               pilula
                 ? `rounded-full border-2 px-4 py-1 text-sm font-semibold ${ativo ? "border-tinta bg-tinta text-tela" : "border-tinta/15 text-tinta-suave hover:border-tinta/40"}`
-                : `rounded-xl py-2 font-display font-semibold ${ativo ? "bg-painel text-tinta shadow-sm" : "text-tinta-suave hover:text-tinta"}`
+                : `rounded-xl px-1 py-2 font-display text-sm font-semibold sm:text-base ${ativo ? "bg-painel text-tinta shadow-sm" : "text-tinta-suave hover:text-tinta"}`
             }
           >
             {texto}
@@ -68,7 +68,7 @@ function Linha({ linha, jogo }: { linha: LinhaDoPlacar; jogo: JogoDoPlacar }) {
       <Avatar nome={linha.nome} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-semibold text-tinta">{nome}</span>
-        {jogo === "dex" ? (
+        {jogo !== "liga" ? (
           <span className="flex min-w-0 items-center gap-1.5 text-xs text-tinta-suave">
             <SeloNivel nivel={linha.nivel} />
             <span className="truncate">{linha.titulo}</span>
@@ -81,7 +81,14 @@ function Linha({ linha, jogo }: { linha: LinhaDoPlacar; jogo: JogoDoPlacar }) {
           <span className="text-xs text-tinta-suave">Ainda não jogou hoje</span>
         )}
       </span>
-      {jogo === "dex" ? (
+      {jogo === "grade" ? (
+        hoje.grade_acertos !== null && (
+          <span className="flex shrink-0 flex-col items-end text-right">
+            <span className="font-display text-lg font-bold leading-tight text-tinta">{hoje.grade_acertos}/9</span>
+            <span className="text-xs text-tinta-suave">raridade {hoje.grade_raridade}</span>
+          </span>
+        )
+      ) : jogo === "dex" ? (
         <span className="grid shrink-0 grid-cols-3 text-center font-display tabular-nums">
           <span className="w-8 text-tinta">{hoje.classico ?? "—"}</span>
           <span className="w-8 text-tinta">{hoje.sombra ?? "—"}</span>
@@ -209,7 +216,7 @@ export default function Placar({ jogoInicial }: { jogoInicial: JogoDoPlacar }) {
   function mudarJogo(j: JogoDoPlacar) {
     setJogo(j);
     setEstado({ status: "carregando" });
-    router.replace(j === "liga" ? "/jogos/placar?jogo=liga" : "/jogos/placar", { scroll: false });
+    router.replace(j === "dex" ? "/jogos/placar" : `/jogos/placar?jogo=${j}`, { scroll: false });
   }
 
   function mudarEscopo(e: EscopoDoPlacar) {
@@ -234,6 +241,7 @@ export default function Placar({ jogoInicial }: { jogoInicial: JogoDoPlacar }) {
         rotulo="Jogo"
         opcoes={[
           ["dex", "Dex do Dia"],
+          ["grade", "Grade do Dia"],
           ["liga", "Liga do Dia"],
         ]}
         valor={jogo}
@@ -292,9 +300,9 @@ export default function Placar({ jogoInicial }: { jogoInicial: JogoDoPlacar }) {
           )}
           {mostrado.linhas.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-2xl bg-painel px-4 py-10 text-center">
-              <p className="text-tinta-suave">Ninguém jogou {jogo === "dex" ? "o Dex do Dia" : "a Liga do Dia"} ainda hoje.</p>
+              <p className="text-tinta-suave">Ninguém jogou {jogo === "dex" ? "o Dex do Dia" : jogo === "grade" ? "a Grade do Dia" : "a Liga do Dia"} ainda hoje.</p>
               <Link
-                href={jogo === "dex" ? "/jogos/dex-do-dia" : "/liga"}
+                href={jogo === "dex" ? "/jogos/dex-do-dia" : jogo === "grade" ? "/jogos/grade" : "/liga"}
                 className="rounded-xl bg-casco px-5 py-2.5 font-display font-semibold text-white shadow-[0_4px_0_0_var(--color-casco-escuro)]"
               >
                 Jogar agora
@@ -318,7 +326,9 @@ export default function Placar({ jogoInicial }: { jogoInicial: JogoDoPlacar }) {
           <p className="text-xs text-tinta-suave">
             {jogo === "dex"
               ? "Quem acertou os dois modos fica na frente; entre eles, menos palpites somados. Clique num nome para ver o perfil."
-              : "Quem foi mais longe fica na frente; empate: menos sorteios extras. Clique num nome para ver o perfil."}
+              : jogo === "grade"
+                ? "Quem preencheu mais casas fica na frente; empate: menos pontos de raridade (escolhas mais originais). Clique num nome para ver o perfil."
+                : "Quem foi mais longe fica na frente; empate: menos sorteios extras. Clique num nome para ver o perfil."}
             {escopo === "todos" && " Aparecem só os 50 primeiros de quem tem perfil público."}
           </p>
           {logado && escopo === "amigos" && !mostrado.segue_alguem && (

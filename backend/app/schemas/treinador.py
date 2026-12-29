@@ -34,6 +34,10 @@ class HojeDoTreinador(BaseModel):
     liga_vitorias: int | None = None
     """Vitórias na Liga do Dia (None = ainda não jogou)"""
     liga_rerolls: int | None = None
+    grade_acertos: int | None = None
+    """Casas preenchidas na Grade do Dia (None = ainda não jogou)"""
+    grade_raridade: int | None = None
+    """Pontos de raridade da Grade (menor = mais original)"""
 
 
 class MembroDoTime(BaseModel):
@@ -83,7 +87,7 @@ class LinhaDoPlacar(BaseModel):
 
 
 class PlacarOut(BaseModel):
-    jogo: Literal["dex", "liga"]
+    jogo: Literal["dex", "liga", "grade"]
     escopo: Literal["amigos", "todos"]
     dia: date
     linhas: list[LinhaDoPlacar]

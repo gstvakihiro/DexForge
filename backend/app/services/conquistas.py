@@ -75,6 +75,10 @@ CONQUISTAS: list[Conquista] = [
               lambda e: e.dex_sombra_rapida),
     Conquista("semana_seguida", "📆", "Uma semana seguida", "Acerte o Dex do Dia 7 dias seguidos", 7,
               lambda e: e.dex_maior_sequencia),
+    Conquista("grade_completa", "🧩", "Grade completa", "Preencha as 9 casas da Grade do Dia", 1,
+              lambda e: e.grade_completas),
+    Conquista("sem_errar", "💎", "Sem errar nenhuma", "Complete a Grade do Dia sem gastar palpite à toa", 1,
+              lambda e: e.grade_perfeitas),
     Conquista("mestre_pokemon", "👑", "Mestre Pokémon", "Complete a Pokédex Nacional", TOTAL_POKEDEX_NACIONAL,
               lambda e: e.capturados),
 ]
