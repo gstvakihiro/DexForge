@@ -121,6 +121,14 @@ def test_perfil_mostra_time_e_conquistas(client, db):
     assert [m["pokemon_id"] for m in p["time"]] == [25]
     assert p["conquistas"] >= 1
     assert p["conquistas_recentes"][0]["emoji"]
+    assert p["grades_completas"] == 0 and p["recorde_maior_menor"] is None
+
+    client.post("/me/maior-ou-menor/partidas", json={"modo": "peso", "sequencia": 8}, headers=h)
+    client.post("/me/maior-ou-menor/partidas", json={"modo": "misto", "sequencia": 5}, headers=h)
+    client.post("/me/grade", json={"dia": hoje_na_liga().isoformat(), "respostas": [1, 4, 7, 25, 133, 150, 6, 9, 3], "palpites": 9}, headers=h)
+    p = client.get("/treinadores/bia.poke").json()
+    assert p["recorde_maior_menor"] == 8
+    assert p["grades_completas"] == 1
 
 
 def test_seguir(client, db):

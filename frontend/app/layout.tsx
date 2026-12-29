@@ -18,7 +18,7 @@ const URL_DO_SITE =
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : "http://localhost:3000");
 
-const DESCRICAO = "Uma Pokédex completa: busca, coleção pessoal, comparador, team builder e conquistas.";
+const DESCRICAO = "Uma Pokédex completa: busca, coleção, comparador, team builder, jogos diários e placar entre amigos.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(URL_DO_SITE),

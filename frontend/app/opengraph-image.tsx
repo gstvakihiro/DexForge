@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { CORES, TAMANHO_OG, TopoAparelho, carregarFontes } from "@/lib/og";
 
 // Imagem que aparece ao compartilhar o link principal do site
-export const alt = "DexForge: uma Pokédex completa com busca, coleção, comparador e team builder";
+export const alt = "DexForge: uma Pokédex completa com team builder, jogos diários e placar entre amigos";
 export const size = TAMANHO_OG;
 export const contentType = "image/png";
 
@@ -61,7 +61,7 @@ export default async function Image() {
                 Uma Pokédex completa
               </div>
               <div style={{ marginTop: 18, fontSize: 28, fontWeight: 600, color: "#56655e", lineHeight: 1.3, display: "flex" }}>
-                Busca, coleção, comparador, team builder e conquistas.
+                Team builder, coleção, jogos diários e placar entre amigos.
               </div>
             </div>
             {/* Largura fixa pros três caberem inteiros dentro da tela */}

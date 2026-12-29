@@ -61,6 +61,10 @@ class PerfilOut(BaseModel):
     total_conquistas: int
     sequencia_dex: int
     melhor_liga: int | None
+    grades_completas: int
+    """Quantas vezes preencheu as 9 casas da Grade do Dia"""
+    recorde_maior_menor: int | None
+    """Maior sequência no Maior ou Menor, entre todos os modos (None = nunca jogou)"""
     """Mais vitórias numa liga (None = nunca jogou)"""
     time_favorito: str | None
     time: list[MembroDoTime]

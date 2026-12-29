@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "DexForge",
     short_name: "DexForge",
-    description: "Pokédex completa, Dex do Dia, Liga e team builder.",
+    description: "Pokédex completa, team builder e jogos diários: Dex do Dia, Grade do Dia, Maior ou Menor e Liga.",
     lang: "pt-BR",
     start_url: "/",
     scope: "/",

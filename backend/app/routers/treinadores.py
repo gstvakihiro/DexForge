@@ -25,6 +25,7 @@ from app.models.conquista import UserConquista
 from app.models.dex_do_dia import DexAcerto
 from app.models.grade import GradeResultado
 from app.models.liga import LigaResultado
+from app.models.maior_menor import MaiorMenorRecorde
 from app.models.seguindo import Seguindo
 from app.models.team import Team
 from app.models.user import User
@@ -192,6 +193,12 @@ def perfil(
     conquistas = [c for c in conquistas if c.codigo in POR_CODIGO]
     dias_dex = set(db.scalars(select(DexAcerto.dia).where(DexAcerto.user_id == user.id)))
     melhor_liga = db.scalar(select(func.max(LigaResultado.vitorias)).where(LigaResultado.user_id == user.id))
+    grades_completas = db.scalar(
+        select(func.count()).where(GradeResultado.user_id == user.id, GradeResultado.acertos == 9)
+    ) or 0
+    recorde_maior_menor = db.scalar(
+        select(func.max(MaiorMenorRecorde.recorde)).where(MaiorMenorRecorde.user_id == user.id)
+    )
 
     # Time favorito: o escolhido, ou o último time mexido
     consulta_time = select(Team).options(selectinload(Team.membros)).where(Team.user_id == user.id)
@@ -221,6 +228,8 @@ def perfil(
         total_conquistas=len(CONQUISTAS),
         sequencia_dex=sequencia_atual(dias_dex, hoje),
         melhor_liga=melhor_liga,
+        grades_completas=grades_completas,
+        recorde_maior_menor=recorde_maior_menor,
         time_favorito=time.nome if time else None,
         time=[MembroDoTime(pokemon_id=m.pokemon_id, pokemon_nome=m.pokemon_nome) for m in time.membros] if time else [],
         conquistas_recentes=[

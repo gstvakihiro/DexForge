@@ -65,6 +65,16 @@ com placar entre amigos — projeto de portfólio full stack, instalável como a
     </td>
   </tr>
   <tr>
+    <td width="50%">
+      <img src="docs/img/grade-do-dia.webp" alt="Grade do Dia com oito casas preenchidas e a porcentagem de quem escolheu o mesmo Pokémon" />
+      <p><b>Grade do Dia</b> — um Pokémon por casa que cumpra a regra da linha e a da coluna, com a raridade de cada escolha.</p>
+    </td>
+    <td width="50%">
+      <img src="docs/img/maior-ou-menor.webp" alt="Maior ou Menor comparando os stats somados de Guzzlord e Marowak" />
+      <p><b>Maior ou Menor</b> — qual é mais pesado, mais alto, mais rápido ou mais forte, com recorde por modo.</p>
+    </td>
+  </tr>
+  <tr>
     <td colspan="2" align="center">
       <img src="docs/img/celular-placar.webp" alt="Placar de hoje do Dex do Dia entre amigos" width="30%" />
       <img src="docs/img/celular-perfil.webp" alt="Perfil público de treinador" width="30%" />

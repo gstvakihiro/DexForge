@@ -42,6 +42,8 @@ export interface Perfil {
   total_conquistas: number;
   sequencia_dex: number;
   melhor_liga: number | null;
+  grades_completas: number;
+  recorde_maior_menor: number | null;
   time_favorito: string | null;
   time: { pokemon_id: number; pokemon_nome: string }[];
   conquistas_recentes: { codigo: string; emoji: string; titulo: string }[];

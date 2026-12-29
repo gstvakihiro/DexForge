@@ -244,6 +244,14 @@ export default function PerfilDoTreinador({ nome }: { nome: string }) {
           valor={perfil.melhor_liga === null ? "—" : melhorNaLiga(perfil.melhor_liga)}
           detalhe={perfil.melhor_liga === null ? "ainda não jogou a Liga" : "melhor na Liga"}
         />
+        <Numero
+          valor={String(perfil.grades_completas)}
+          detalhe={perfil.grades_completas === 1 ? "Grade do Dia completa" : "Grades do Dia completas"}
+        />
+        <Numero
+          valor={perfil.recorde_maior_menor === null ? "—" : String(perfil.recorde_maior_menor)}
+          detalhe={perfil.recorde_maior_menor === null ? "ainda não jogou o Maior ou Menor" : "recorde no Maior ou Menor"}
+        />
       </div>
 
       {perfil.sequencia_dex >= 3 && (
