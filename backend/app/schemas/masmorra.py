@@ -16,10 +16,11 @@ class PartidaMasmorraIn(BaseModel):
     """Até 10; no Abismo sem fundo, sem limite"""
     venceu: bool
     chefes: int = Field(ge=0, le=ANDAR_MAXIMO_NO_ABISMO)
-    derrotados: int = Field(ge=0, le=300)
-    recrutados: int = Field(ge=0, le=300)
-    evolucoes: int = Field(ge=0, le=100)
-    passos: int = Field(ge=0, le=5000)
+    # Os tetos crescem com o andar (o Abismo não tem fundo): o router confere por andar
+    derrotados: int = Field(ge=0, le=100_000)
+    recrutados: int = Field(ge=0, le=100_000)
+    evolucoes: int = Field(ge=0, le=100_000)
+    passos: int = Field(ge=0, le=1_000_000)
     time: list[int] = Field(min_length=1, max_length=MAX_NO_TIME)
 
 

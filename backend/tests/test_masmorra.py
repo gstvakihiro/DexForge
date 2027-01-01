@@ -12,11 +12,11 @@ def _headers(user):
     return {"Authorization": f"Bearer {create_access_token(str(user.id))}"}
 
 
-def _jogar(client, h, modo="livre", andar=4, venceu=False, chefes=None, derrotados=10, recrutados=2, passos=90, dia=None, time=None):
+def _jogar(client, h, modo="livre", andar=4, venceu=False, chefes=None, derrotados=10, recrutados=2, passos=90, dia=None, time=None, evolucoes=1):
     if chefes is None:
         chefes = 2 if venceu else (1 if andar >= 6 else 0)
     corpo = {"modo": modo, "andar": andar, "venceu": venceu, "chefes": chefes, "derrotados": derrotados,
-             "recrutados": recrutados, "evolucoes": 1, "passos": passos, "time": time or [4, 7]}
+             "recrutados": recrutados, "evolucoes": evolucoes, "passos": passos, "time": time or [4, 7]}
     if modo == "dia":
         corpo["dia"] = (dia or hoje_na_liga()).isoformat()
     return client.post("/me/masmorra/partidas", json=corpo, headers=h)
@@ -62,6 +62,9 @@ def test_validacoes(client, auth):
     assert _jogar(client, auth, time=[1, 2, 3, 4, 5]).status_code == 422
     assert _jogar(client, auth, andar=11).status_code == 400  # só o Abismo passa do 10
     assert _jogar(client, auth, andar=1000, modo="infinito").status_code == 422
+    # Números impossíveis pro andar
+    assert _jogar(client, auth, andar=3, derrotados=200).status_code == 400
+    assert _jogar(client, auth, andar=3, passos=5000).status_code == 400
     assert _jogar(client, auth, modo="dia", dia=hoje_na_liga() - timedelta(days=3)).status_code == 400
     assert _jogar(client, auth, andar=5, chefes=1).status_code == 201  # venceu o chefe e caiu antes de descer
     assert client.post("/me/masmorra/partidas", json={}).status_code == 401
@@ -120,7 +123,9 @@ def test_abismo_sem_fundo(client, auth, db):
     assert _jogar(client, auth, modo="infinito", andar=12, venceu=True, chefes=2).status_code == 400  # não tem fim
     assert _jogar(client, auth, modo="livre", andar=12, chefes=2).status_code == 400  # só o Abismo passa do 10
 
-    _jogar(client, auth, modo="infinito", andar=21, chefes=4)
+    # Uma descida longa passa dos 300 vencidos e das 100 evoluções de antes: tem que valer
+    longa = _jogar(client, auth, modo="infinito", andar=21, chefes=4, derrotados=340, recrutados=30, evolucoes=120, passos=6200)
+    assert longa.status_code == 201, longa.text
     client.put("/me/treinador", json={"nome": "fundo"}, headers=auth)
     outro = _headers(_criar_usuario(db, nome="raso"))
     client.put("/me/treinador", json={"nome": "raso"}, headers=outro)

@@ -108,6 +108,8 @@ export interface Estado {
   treinadores?: Treinador[];
   /** Treinadores vencidos na partida */
   vencidos?: number;
+  /** Partida terminada: false enquanto não foi guardada na conta (o jogo tenta de novo depois) */
+  guardado?: boolean;
 }
 
 // ---------- Sorteio ----------

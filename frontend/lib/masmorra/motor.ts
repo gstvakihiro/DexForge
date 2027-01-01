@@ -250,6 +250,21 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
         conquistou = conquistou || p.conquistou;
         if (p.doDia) doDia = { dia: op.hoje, andar: p.doDia.andar, venceu: p.doDia.venceu };
         if (!e && aberto() && $("corpo").querySelector(".modos")) menu();
+        // Uma partida que terminou sem conseguir ir pra conta (queda de conexão...): tenta de novo.
+        // Partida terminada não volta pro jogo, então ela é lida do que ficou no navegador.
+        const pendente = ler<Partial<Estado>>(CHAVE, {});
+        if (pendente.fim && pendente.guardado === false && pendente.time?.length) {
+          op.conta!
+            .registrar(pendente as Estado)
+            .then((r) => {
+              meta = r.progresso;
+              const agora = ler<Partial<Estado>>(CHAVE, {});
+              // Só marca como guardada se ninguém começou outra partida nesse meio-tempo
+              if (agora.fim && agora.guardado === false && agora.passos === pendente.passos && agora.andar === pendente.andar)
+                gravar(CHAVE, { ...agora, guardado: true });
+            })
+            .catch(() => {});
+        }
       })
       .catch(() => {});
   }
@@ -1417,9 +1432,14 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
       <div class="linha-btn"><button class="btn" data-acao="compartilhar">Compartilhar</button><button class="btn forte" data-acao="menu">Jogar de novo</button></div>`
     );
     if (op.conta) {
+      e.guardado = false;
+      salvar();
+      const fim = e;
       op.conta
         .registrar(e)
         .then((r) => {
+          fim.guardado = true;
+          if (e === fim) gravar(CHAVE, fim); // se já começou outra partida, não grava a velha por cima
           meta = r.progresso;
           const el = talvez("ganho");
           if (!el) return;
@@ -1429,7 +1449,7 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
         })
         .catch(() => {
           const el = talvez("ganho");
-          if (el) el.textContent = "Não deu pra guardar na conta agora. Seu resultado ficou neste navegador.";
+          if (el) el.textContent = "Não deu pra guardar na conta agora. O resultado ficou neste navegador e vai pra conta quando você abrir a Masmorra de novo.";
         });
     }
   }

@@ -84,6 +84,10 @@ def resumo(db: Session, user: User) -> ResumoMasmorra:
     )
 
 
+# Máximos por andar alcançado (30 vencidos, 10 evoluções e 600 passos por andar é muito mais do que dá)
+POR_ANDAR = {"derrotados": 30, "evolucoes": 10, "passos": 600}
+
+
 @router.get("", response_model=ResumoMasmorra)
 def obter_resumo(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return resumo(db, current_user)
@@ -118,6 +122,13 @@ def registrar_partida(
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Só conquista a masmorra quem chega no andar 10")
     if dados.chefes not in chefes_possiveis(dados.andar, dados.venceu):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Os chefes não batem com o andar")
+    # Tetos por andar, com folga (grama, treinadores, ninhos e baús de um andar não passam disso)
+    if (
+        dados.derrotados > POR_ANDAR["derrotados"] * dados.andar
+        or dados.evolucoes > POR_ANDAR["evolucoes"] * dados.andar
+        or dados.passos > POR_ANDAR["passos"] * dados.andar
+    ):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Números demais pra esse andar")
     if dados.recrutados > dados.derrotados:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Só dá pra recrutar quem você venceu")
     if any(not 1 <= p <= TOTAL_POKEDEX_NACIONAL for p in dados.time):
