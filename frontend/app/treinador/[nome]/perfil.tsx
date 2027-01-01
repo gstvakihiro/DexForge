@@ -44,8 +44,19 @@ function textoDoDuelo(h: HojeDoTreinador): string {
   return h.duelo_venceu ? `venceu em ${h.duelo_rodadas} rodadas` : `perdeu com ${h.duelo_cartas} cartas`;
 }
 
+function textoDaMasmorra(h: HojeDoTreinador): string {
+  if (h.masmorra_andar === null) return "ainda não jogou";
+  return h.masmorra_venceu ? "conquistou os 10 andares" : `chegou no andar ${h.masmorra_andar}`;
+}
+
 /** Quem foi melhor hoje: -1 = eu, 1 = a outra pessoa, 0 = empate ou não dá pra comparar. */
-function comparar(eu: HojeDoTreinador, outro: HojeDoTreinador, jogo: "dex" | "liga" | "grade" | "duelo"): number {
+function comparar(eu: HojeDoTreinador, outro: HojeDoTreinador, jogo: "dex" | "liga" | "grade" | "duelo" | "masmorra"): number {
+  if (jogo === "masmorra") {
+    if (eu.masmorra_andar === null || outro.masmorra_andar === null) return 0;
+    if (eu.masmorra_andar !== outro.masmorra_andar) return eu.masmorra_andar > outro.masmorra_andar ? -1 : 1;
+    if (!!eu.masmorra_venceu !== !!outro.masmorra_venceu) return eu.masmorra_venceu ? -1 : 1;
+    return Math.sign((eu.masmorra_passos ?? 0) - (outro.masmorra_passos ?? 0));
+  }
   if (jogo === "duelo") {
     if (eu.duelo_venceu === null || outro.duelo_venceu === null) return 0;
     if (eu.duelo_venceu !== outro.duelo_venceu) return eu.duelo_venceu ? -1 : 1;
@@ -85,6 +96,12 @@ function HojeVocesDois({ perfil, meu }: { perfil: Perfil; meu: HojeDoTreinador }
       deles: textoDoDuelo(outro),
       meu: textoDoDuelo(meu),
       quem: comparar(meu, outro, "duelo"),
+    },
+    {
+      jogo: "Masmorra do Dia",
+      deles: textoDaMasmorra(outro),
+      meu: textoDaMasmorra(meu),
+      quem: comparar(meu, outro, "masmorra"),
     },
     {
       jogo: "Liga do Dia",
@@ -273,6 +290,10 @@ export default function PerfilDoTreinador({ nome }: { nome: string }) {
         <Numero
           valor={String(perfil.vitorias_duelo)}
           detalhe={perfil.vitorias_duelo === 1 ? "vitória no Duelo de stats" : "vitórias no Duelo de stats"}
+        />
+        <Numero
+          valor={perfil.recorde_masmorra === null ? "—" : perfil.recorde_masmorra >= 10 ? "10 de 10" : `andar ${perfil.recorde_masmorra}`}
+          detalhe={perfil.recorde_masmorra === null ? "ainda não desceu na Masmorra" : "mais fundo na Masmorra"}
         />
       </div>
 

@@ -42,6 +42,10 @@ class HojeDoTreinador(BaseModel):
     """Venceu o Duelo do Dia? (None = ainda não jogou)"""
     duelo_cartas: int | None = None
     duelo_rodadas: int | None = None
+    masmorra_andar: int | None = None
+    """Andar a que chegou na Masmorra do Dia (None = ainda não jogou)"""
+    masmorra_venceu: bool | None = None
+    masmorra_passos: int | None = None
 
 
 class MembroDoTime(BaseModel):
@@ -70,6 +74,8 @@ class PerfilOut(BaseModel):
     recorde_maior_menor: int | None
     vitorias_duelo: int
     """Vitórias no Duelo de stats, somando o do dia e o livre"""
+    recorde_masmorra: int | None = None
+    """Andar mais fundo na Masmorra, entre os dois modos (None = nunca jogou)"""
     """Maior sequência no Maior ou Menor, entre todos os modos (None = nunca jogou)"""
     """Mais vitórias numa liga (None = nunca jogou)"""
     time_favorito: str | None
@@ -97,7 +103,7 @@ class LinhaDoPlacar(BaseModel):
 
 
 class PlacarOut(BaseModel):
-    jogo: Literal["dex", "liga", "grade", "duelo"]
+    jogo: Literal["dex", "liga", "grade", "duelo", "masmorra"]
     escopo: Literal["amigos", "todos"]
     dia: date
     linhas: list[LinhaDoPlacar]

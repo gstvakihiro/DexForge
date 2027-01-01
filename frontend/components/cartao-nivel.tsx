@@ -12,6 +12,7 @@ const FONTES: { chave: keyof Nivel["fontes"]; rotulo: string; como: string }[] =
   { chave: "grade", rotulo: "Grade do Dia", como: "10 por casa" },
   { chave: "maior_menor", rotulo: "Maior ou Menor", como: "5 por ponto de recorde" },
   { chave: "duelo", rotulo: "Duelo de stats", como: "60 no do dia, 30 no livre" },
+  { chave: "masmorra", rotulo: "Masmorra", como: "8 por andar no do dia, 3 no livre" },
 ];
 
 const numero = new Intl.NumberFormat("pt-BR");

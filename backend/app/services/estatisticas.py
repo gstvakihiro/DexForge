@@ -17,10 +17,12 @@ from app.models.grade import GradeResultado
 from app.models.maior_menor import MaiorMenorRecorde
 from app.models.duelo import CARTAS_DO_DUELO, DueloResultado
 from app.models.liga import PARTIDAS_DA_LIGA, LigaResultado
+from app.models.masmorra import MasmorraProgresso, MasmorraResultado
 from app.services.dex_do_dia import maior_sequencia, xp_do_acerto
 from app.services.grade import CASAS, xp_da_grade
 from app.services.maior_menor import xp_dos_recordes
 from app.services.duelo import xp_dos_duelos
+from app.services.masmorra import xp_das_masmorras
 from app.models.team import Team
 from app.models.user import User
 from app.models.user_pokemon import UserPokemon
@@ -72,6 +74,13 @@ class Estatisticas:
     """Vitórias ficando com as 20 cartas"""
     duelo_sem_truques: int = 0
     """Vitórias sem usar Espiar, Trocar nem Turbo"""
+    masmorra_xp: int = 0
+    masmorra_partidas: int = 0
+    masmorra_recorde: int = 0
+    """O andar mais fundo entre todas as partidas"""
+    masmorra_vitorias: int = 0
+    """Vezes que conquistou os 10 andares"""
+    masmorra_melhorias: int = 0
 
     @property
     def capturados(self) -> int:
@@ -161,6 +170,19 @@ def calcular(db: Session, user: User) -> Estatisticas:
     est.duelo_vitorias = sum(1 for d in duelos if d.venceu)
     est.duelo_baralho_inteiro = sum(1 for d in duelos if d.venceu and d.cartas == CARTAS_DO_DUELO)
     est.duelo_sem_truques = sum(1 for d in duelos if d.venceu and not d.usou_truques)
+
+    masmorras = db.execute(
+        select(
+            MasmorraResultado.modo, MasmorraResultado.dia, MasmorraResultado.andar,
+            MasmorraResultado.venceu, MasmorraResultado.criado_em,
+        ).where(MasmorraResultado.user_id == user.id)
+    ).all()
+    est.masmorra_xp = xp_das_masmorras(masmorras)
+    est.masmorra_partidas = len(masmorras)
+    est.masmorra_recorde = max((m.andar for m in masmorras), default=0)
+    est.masmorra_vitorias = sum(1 for m in masmorras if m.venceu)
+    prog = db.get(MasmorraProgresso, user.id)
+    est.masmorra_melhorias = len(prog.melhorias) if prog else 0
 
     est.times = len(times)
     est.maior_time = max((len(t.membros) for t in times), default=0)

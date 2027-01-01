@@ -81,7 +81,16 @@ function Linha({ linha, jogo }: { linha: LinhaDoPlacar; jogo: JogoDoPlacar }) {
           <span className="text-xs text-tinta-suave">Ainda não jogou hoje</span>
         )}
       </span>
-      {jogo === "duelo" ? (
+      {jogo === "masmorra" ? (
+        hoje.masmorra_andar !== null && (
+          <span className="flex shrink-0 flex-col items-end text-right">
+            <span className={`font-display text-lg font-bold leading-tight ${hoje.masmorra_venceu ? "text-emerald-600 dark:text-emerald-400" : "text-tinta"}`}>
+              {hoje.masmorra_venceu ? "Conquistou" : `Andar ${hoje.masmorra_andar}`}
+            </span>
+            <span className="text-xs text-tinta-suave">{hoje.masmorra_passos} passos</span>
+          </span>
+        )
+      ) : jogo === "duelo" ? (
         hoje.duelo_venceu !== null && (
           <span className="flex shrink-0 flex-col items-end text-right">
             <span className={`text-sm font-semibold leading-tight ${hoje.duelo_venceu ? "text-emerald-600 dark:text-emerald-400" : "text-tinta"}`}>
@@ -254,6 +263,7 @@ export default function Placar({ jogoInicial }: { jogoInicial: JogoDoPlacar }) {
           ["dex", "Dex"],
           ["grade", "Grade"],
           ["duelo", "Duelo"],
+          ["masmorra", "Masmorra"],
           ["liga", "Liga"],
         ]}
         valor={jogo}
@@ -312,9 +322,9 @@ export default function Placar({ jogoInicial }: { jogoInicial: JogoDoPlacar }) {
           )}
           {mostrado.linhas.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-2xl bg-painel px-4 py-10 text-center">
-              <p className="text-tinta-suave">Ninguém jogou {jogo === "dex" ? "o Dex do Dia" : jogo === "grade" ? "a Grade do Dia" : jogo === "duelo" ? "o Duelo do Dia" : "a Liga do Dia"} ainda hoje.</p>
+              <p className="text-tinta-suave">Ninguém jogou {jogo === "dex" ? "o Dex do Dia" : jogo === "grade" ? "a Grade do Dia" : jogo === "duelo" ? "o Duelo do Dia" : jogo === "masmorra" ? "a Masmorra do Dia" : "a Liga do Dia"} ainda hoje.</p>
               <Link
-                href={jogo === "dex" ? "/jogos/dex-do-dia" : jogo === "grade" ? "/jogos/grade" : jogo === "duelo" ? "/jogos/duelo" : "/liga"}
+                href={jogo === "dex" ? "/jogos/dex-do-dia" : jogo === "grade" ? "/jogos/grade" : jogo === "duelo" ? "/jogos/duelo" : jogo === "masmorra" ? "/jogos/masmorra" : "/liga"}
                 className="rounded-xl bg-casco px-5 py-2.5 font-display font-semibold text-white shadow-[0_4px_0_0_var(--color-casco-escuro)]"
               >
                 Jogar agora
@@ -338,6 +348,8 @@ export default function Placar({ jogoInicial }: { jogoInicial: JogoDoPlacar }) {
           <p className="text-xs text-tinta-suave">
             {jogo === "dex"
               ? "Quem acertou os dois modos fica na frente; entre eles, menos palpites somados. Clique num nome para ver o perfil."
+              : jogo === "masmorra"
+                ? "Quem desceu mais fundo na Masmorra do Dia fica na frente; empate: menos passos. Clique num nome para ver o perfil."
               : jogo === "duelo"
                 ? "Quem venceu o Duelo do Dia fica na frente, e entre eles quem venceu em menos rodadas; quem perdeu, pelas cartas que ficaram na mão. Clique num nome para ver o perfil."
                 : jogo === "grade"

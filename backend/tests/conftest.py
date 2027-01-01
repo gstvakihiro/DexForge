@@ -31,7 +31,7 @@ from app.models.user import User
 from app.services import pokeapi
 from tests import dados_pokeapi
 
-TABELAS = "duelo_resultados, maior_menor_recordes, grade_resultados, seguindo, dex_acertos, liga_resultados, user_conquistas, team_members, teams, user_pokemon, users"
+TABELAS = "masmorra_resultados, masmorra_progresso, duelo_resultados, maior_menor_recordes, grade_resultados, seguindo, dex_acertos, liga_resultados, user_conquistas, team_members, teams, user_pokemon, users"
 
 
 @pytest.fixture(scope="session", autouse=True)

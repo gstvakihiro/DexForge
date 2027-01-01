@@ -27,6 +27,7 @@ from app.models.seguindo import Seguindo  # noqa: F401
 from app.models.grade import GradeResultado  # noqa: F401
 from app.models.maior_menor import MaiorMenorRecorde  # noqa: F401
 from app.models.duelo import DueloResultado  # noqa: F401
+from app.models.masmorra import MasmorraProgresso, MasmorraResultado  # noqa: F401
 
 # Pega a URL do banco direto do nosso .env, em vez do alembic.ini
 config.set_main_option("sqlalchemy.url", settings.database_url)

@@ -33,6 +33,9 @@ export interface HojeDoTreinador {
   duelo_venceu: boolean | null;
   duelo_cartas: number | null;
   duelo_rodadas: number | null;
+  masmorra_andar: number | null;
+  masmorra_venceu: boolean | null;
+  masmorra_passos: number | null;
 }
 
 export interface Perfil {
@@ -48,6 +51,7 @@ export interface Perfil {
   grades_completas: number;
   recorde_maior_menor: number | null;
   vitorias_duelo: number;
+  recorde_masmorra: number | null;
   time_favorito: string | null;
   time: { pokemon_id: number; pokemon_nome: string }[];
   conquistas_recentes: { codigo: string; emoji: string; titulo: string }[];
@@ -60,7 +64,7 @@ export interface Perfil {
   meu_hoje: HojeDoTreinador | null;
 }
 
-export type JogoDoPlacar = "dex" | "liga" | "grade" | "duelo";
+export type JogoDoPlacar = "dex" | "liga" | "grade" | "duelo" | "masmorra";
 export type EscopoDoPlacar = "amigos" | "todos";
 
 export interface LinhaDoPlacar {

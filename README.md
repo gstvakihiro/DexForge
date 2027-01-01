@@ -3,7 +3,7 @@
 ![CI](https://github.com/gstvakihiro/DexForge/actions/workflows/ci.yml/badge.svg)
 
 **Uma Pokédex completa, com cara de aparelho.** Busca, ficha detalhada, coleção pessoal,
-comparador, team builder, painel com níveis e conquistas, jogos (Dex do Dia, Grade do Dia, Maior ou Menor, Duelo de stats e Liga)
+comparador, team builder, painel com níveis e conquistas, jogos (Dex do Dia, Grade do Dia, Maior ou Menor, Duelo de stats, Masmorra do Dia e Liga)
 com placar entre amigos — projeto de portfólio full stack, instalável como app no celular.
 
 🌐 **Acesse:** [dexforge-zeta.vercel.app](https://dexforge-zeta.vercel.app)
@@ -40,7 +40,7 @@ com placar entre amigos — projeto de portfólio full stack, instalável como a
     </td>
     <td width="50%">
       <img src="docs/img/painel.webp" alt="Painel com nível, XP, progresso e conquistas" />
-      <p><b>Painel, níveis e conquistas</b> — nível de 1 a 30 com títulos, XP por fonte, progresso por geração e por tipo e 28 conquistas com aviso ao desbloquear.</p>
+      <p><b>Painel, níveis e conquistas</b> — nível de 1 a 30 com títulos, XP por fonte, progresso por geração e por tipo e 31 conquistas com aviso ao desbloquear.</p>
     </td>
   </tr>
   <tr>
@@ -72,6 +72,12 @@ com placar entre amigos — projeto de portfólio full stack, instalável como a
     <td width="50%">
       <img src="docs/img/maior-ou-menor.webp" alt="Maior ou Menor comparando os stats somados de Guzzlord e Marowak" />
       <p><b>Maior ou Menor</b> — qual é mais pesado, mais alto, mais rápido ou mais forte, com recorde por modo.</p>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="docs/img/masmorra.webp" alt="Masmorra do Dia: mapa em pixel art iluminado por tocha, energia, itens e o time" width="75%" />
+      <p><b>Masmorra do Dia</b> — desça 10 andares no escuro com um Pokémon, recrute e evolua o time pelo caminho e enfrente os chefes.</p>
     </td>
   </tr>
   <tr>
@@ -121,10 +127,24 @@ carta e **Turbo**, que faz o stat valer 1,5×). No **Duelo do Dia**, baralho e e
 da semente da data, então a partida é igual para todo mundo e entra no placar; no **Duelo livre**,
 o baralho é novo a cada partida, com rival Fácil, Normal ou Difícil.
 
+A **Masmorra do Dia** é um roguelite de exploração. Cada andar é uma grade 7×7 no escuro: a
+tocha só ilumina as casas em volta, e cada passo gasta energia. Nas casas aparecem grama com
+Pokémon selvagens (vencendo, o time ganha experiência e às vezes o selvagem quer entrar), baús,
+poções, frutas, armadilhas, fontes, um mercador de trocas e passagens que pulam um andar. Os
+Pokémon evoluem ao subir de nível (as evoluções reais, com os níveis encurtados), a vantagem de
+tipo decide as batalhas e chefes guardam a escada nos andares 5 e 10, com aviso do tipo deles
+um andar antes. Sem energia, o time se cansa a cada passo e pode desmaiar. Toda partida rende
+**brasas**, que compram melhorias permanentes no **Acampamento** (mais energia, um quarto lugar no
+time, enxergar na diagonal...). As melhorias valem só na **Partida livre**: a Masmorra do Dia sai
+da semente da data, é igual para todo mundo, vale uma partida e entra no placar. O mapa é pixel
+art desenhada no código num canvas de 112×112 e ampliada sem suavizar, a luz da tocha é
+recalculada só quando você anda, e os sons são sintetizados na hora com a Web Audio API, sem
+arquivos.
+
 Os jogos ficam juntos na aba **Jogos**, e no celular a navegação é uma barra fixa embaixo, ao
 alcance do polegar.
 
-O **placar de hoje** compara o Dex do Dia, a Grade do Dia, o Duelo do Dia e a Liga do Dia com os amigos (é só seguir, sem
+O **placar de hoje** compara o Dex do Dia, a Grade do Dia, o Duelo do Dia, a Masmorra do Dia e a Liga do Dia com os amigos (é só seguir, sem
 pedido de aceite) ou com todo mundo. Para aparecer, a pessoa escolhe um **nome de treinador**
 e ganha um **perfil público** (`/treinador/nome`) com nível, título, conquistas, time favorito
 e, para quem visita, um "hoje, vocês dois" comparando os resultados do dia. Ninguém aparece
@@ -134,7 +154,8 @@ nunca são mostrados.
 Quem tem conta ganha **XP e níveis** (de 1 a 30): 10 XP por captura, 500 por geração completa,
 100 por conquista, até 60 por acerto no Dex do Dia, 10 por casa na Grade do Dia (mais 20 pela
 grade completa), 5 por ponto de recorde no Maior ou Menor, 60 por vitória no Duelo do
-Dia (30 no livre, 45 no Difícil, nas 5 primeiras vitórias do dia) e XP na Liga (a do Dia vale o dobro; ligas
+Dia (30 no livre, 45 no Difícil, nas 5 primeiras vitórias do dia), 8 por andar na Masmorra do Dia
+(mais 40 ao conquistá-la; 3 por andar nas 5 primeiras partidas livres do dia) e XP na Liga (a do Dia vale o dobro; ligas
 livres rendem só as 5 primeiras do dia). Cada nível desbloqueia um título, e a pessoa escolhe qual exibir no Painel. O XP acompanha
 a Pokédex de verdade (desmarcar uma captura tira o XP dela), mas os títulos ganhos ficam.
 
@@ -231,7 +252,8 @@ A cada push, o GitHub Actions roda as duas suítes:
   tentativa por dia), Dex do Dia (sequência e acertos repetidos), nome de treinador, seguir,
   perfil privado e a ordem do placar, Grade do Dia (raridade, validação e XP),
   recordes do Maior ou Menor (só sobem, e o XP vem da diferença), Duelo de stats (uma partida do
-  dia, XP das 5 primeiras vitórias livres, ordem do placar), tokens JWT e o cache.
+  dia, XP das 5 primeiras vitórias livres, ordem do placar), Masmorra (uma partida do dia,
+  brasas, melhorias, chefes coerentes com o andar, placar), tokens JWT e o cache.
   A PokéAPI é trocada por dados fixos, então os testes não dependem de internet.
 - **Frontend (Vitest):** tabela de tipos conferida com as contagens oficiais, contraste
   dos badges de tipo, formatação, as regras da Liga (sorteio, rerolls, raridade dos lendários,
@@ -239,7 +261,9 @@ A cada push, o GitHub Actions roda as duas suítes:
   repetir no ano, comparação das pistas, pontuação e sequência) e da Grade do Dia (um ano
   inteiro de grades sorteadas, todas com resposta em toda casa) e do Maior ou Menor
   (comparações, empate e desafiantes sem repetir) e do Duelo de stats (baralho, empate na
-  mesa, truques, rival e partidas do dia que se repetem iguais).
+  mesa, truques, rival e partidas do dia que se repetem iguais) e da Masmorra (mapa do dia igual
+  para todos, escada longe do começo, chefes nos andares certos, melhorias só na partida livre,
+  evolução por nível e brasas iguais às do servidor).
 
 ```bash
 # Backend (precisa de um PostgreSQL; ajuste o DATABASE_URL)

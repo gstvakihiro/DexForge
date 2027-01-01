@@ -1,0 +1,262 @@
+/*
+ * Visual da Masmorra. Tudo fica dentro de .masmorra pra não vazar pro resto do
+ * site: a tela do jogo é sempre escura (é uma caverna), no tema claro e no escuro.
+ */
+.masmorra h1,.masmorra h2,.masmorra h3{font-family:"Chakra Petch","Figtree Variable",sans-serif}
+.masmorra button{font:inherit;color:inherit;cursor:pointer}
+.masmorra{color-scheme:dark;--casco:#c4122f;--casco2:#8f0d22;--moldura:#25292c;--noite:#14111c;--painel:#1e1a29;--painel2:#2a2438;--borda:#ffffff17;--tinta:#f1ecf7;--suave:#aaa3bc;--ambar:#ffb547;--vida:#46d483;--vida-baixa:#ff5a6e;--xp:#6aa8ff;--acento:#8c80a8}
+.masmorra *{box-sizing:border-box;min-width:0}
+.masmorra button{font:inherit;color:inherit;cursor:pointer}
+.masmorra button:focus-visible{outline:2px solid var(--ambar,#ffb547);outline-offset:3px}
+.masmorra .sprite{--s:64px;display:block;width:var(--s);height:var(--s);background:url(/masmorra/sprites.webp) no-repeat;background-size:calc(var(--s)*32) auto;image-rendering:pixelated;flex:none}
+.masmorra img.pix{image-rendering:pixelated;display:block;flex:none}
+.masmorra .tipo{display:inline-block;font-size:11px;font-weight:700;color:#fff;padding:1px 8px;border-radius:999px;text-shadow:0 1px 1px #0006;line-height:1.5}
+.masmorra{background:var(--noite);border:10px solid var(--moldura);border-radius:26px;padding:16px clamp(12px,2.5vw,24px) 20px;box-shadow:0 6px 0 var(--casco2),inset 0 0 0 1px #ffffff0d;color:var(--tinta)}
+.masmorra .barra{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.masmorra .barra h1{margin:0;font-size:clamp(24px,6vw,32px);line-height:1.05}
+.masmorra .barra p{margin:3px 0 0;color:var(--suave);font-size:14px}
+.masmorra .btn-menu{margin-left:auto;border:1px solid #ffffff2a;background:var(--painel);color:var(--tinta);border-radius:10px;padding:6px 14px;font:600 14px "Figtree Variable",sans-serif;min-height:38px}
+.masmorra .btn-menu:hover{border-color:#ffffff66}
+.masmorra .jogo{display:grid;gap:14px}
+.masmorra .esq{display:flex;flex-direction:column;gap:10px;align-items:center}
+.masmorra .dir{display:flex;flex-direction:column;gap:12px}
+@media (min-width:880px){.masmorra .jogo{grid-template-columns:minmax(0,540px) minmax(0,1fr);align-items:start}}
+.masmorra .jogo.sem-partida .status,.masmorra .jogo.sem-partida .dir,.masmorra .jogo.sem-partida .caixa-texto{visibility:hidden}
+.masmorra .status{width:100%;display:flex;gap:8px}
+.masmorra .prof,.masmorra .energia{background:var(--painel);border:1px solid var(--borda);border-radius:14px;padding:8px 12px;display:flex;align-items:center;gap:12px}
+.masmorra .prof-num{display:flex;align-items:baseline;gap:4px;line-height:1}
+.masmorra .prof-num b{font:700 30px/1 "Chakra Petch",sans-serif}
+.masmorra .prof-num span{font-size:12px;color:var(--suave)}
+.masmorra .pips{display:grid;grid-template-columns:repeat(10,9px);gap:3px}
+.masmorra .pips i{height:16px;border-radius:3px;background:#ffffff14}
+.masmorra .pips i.feito{background:#ffffff55}
+.masmorra .pips i.chefe{box-shadow:inset 0 -4px 0 var(--vida-baixa)}
+.masmorra .pips i.agora{background:var(--ambar);box-shadow:0 0 10px #ffb547aa}
+.masmorra .pips i.agora.chefe{box-shadow:0 0 10px #ffb547aa,inset 0 -4px 0 var(--vida-baixa)}
+.masmorra .energia{flex:1}
+.masmorra .energia img{width:30px;height:30px}
+.masmorra .energia>div{flex:1}
+.masmorra .en-num{display:flex;align-items:baseline;gap:6px;line-height:1.1}
+.masmorra .en-num b{font:700 22px/1 "Chakra Petch",sans-serif}
+.masmorra .en-num span{font-size:12px;color:var(--suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.masmorra .trilho{display:block;height:8px;border-radius:99px;background:#ffffff14;margin-top:6px;overflow:hidden}
+.masmorra .trilho i{display:block;height:100%;background:linear-gradient(90deg,#ff7a2e,var(--ambar));border-radius:99px;transition:width .3s}
+.masmorra .energia.baixa .trilho i{background:var(--vida-baixa)}
+.masmorra .energia.baixa b{color:var(--vida-baixa)}
+.masmorra .palco{position:relative;width:min(100%,540px);aspect-ratio:1;border-radius:14px;overflow:hidden;background:#06050a;box-shadow:0 0 0 2px #000,0 0 0 4px #ffffff12,0 20px 40px -14px #000}
+.masmorra #mm-tela{display:block;position:absolute;inset:0;width:100%;height:100%}
+.masmorra .mapa{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr)}
+.masmorra .casa{border:0;background:none;padding:0;margin:0;border-radius:6px}
+.masmorra .casa:disabled{cursor:default}
+.masmorra .casa.alcance{cursor:pointer}
+.masmorra .casa:focus-visible{outline:3px solid #fff;outline-offset:-4px}
+.masmorra .faixa{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#05040a;color:#fff;pointer-events:none;z-index:2;text-align:center}
+.masmorra .faixa.ativa{display:flex;animation:mm-faixa 1.6s ease-in forwards}
+.masmorra .faixa b{font:700 44px/1 "Chakra Petch",sans-serif;animation:mm-faixaT 1.6s ease-out both}
+.masmorra .faixa span{color:var(--ambar);font-weight:700;font-size:16px;animation:mm-faixaT 1.6s .1s ease-out both}
+.masmorra .faixa small{color:var(--vida-baixa);font-weight:700;font-size:13px;margin-top:6px}
+@keyframes mm-faixa{0%,55%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes mm-faixaT{0%{opacity:0;transform:scale(1.12)}22%{opacity:1;transform:none}}
+.masmorra .caixa-texto{width:min(100%,540px);background:#0b0910;border:2px solid #ffffff22;border-radius:12px;padding:10px 14px;min-height:66px;display:flex;flex-direction:column;justify-content:center}
+.masmorra .caixa-texto p{margin:0;font-size:15px;font-weight:600}
+.masmorra .caixa-texto p.velho{color:var(--suave);font-size:13px;font-weight:500;margin-top:3px}
+.masmorra .itens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:6px}
+.masmorra .item{display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center;background:var(--painel);border:1px solid var(--borda);border-radius:14px;padding:8px 10px;min-height:58px;color:var(--tinta);position:relative;justify-content:center;transition:transform .1s,border-color .15s}
+.masmorra .item img{width:30px;height:30px;margin-bottom:3px}
+.masmorra .item .nome{font-weight:700;font-size:14px;line-height:1.2}
+.masmorra .item small{font-size:11.5px;color:var(--suave);line-height:1.2}
+.masmorra .item .qtd{position:absolute;top:-8px;right:-4px;min-width:22px;height:22px;border-radius:99px;background:var(--ambar);color:#1a1208;font:700 13px/22px "Chakra Petch",sans-serif;text-align:center;padding:0 6px;box-shadow:0 0 0 3px var(--noite)}
+.masmorra .item:hover:not(:disabled){border-color:var(--ambar);transform:translateY(-1px)}
+.masmorra .item:disabled{opacity:.42;cursor:default}
+.masmorra .item:disabled .qtd{background:#4a4458;color:var(--tinta)}
+.masmorra .rot{margin:2px 0 -4px;font:700 15px "Figtree Variable",sans-serif;color:var(--suave)}
+.masmorra .time{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.masmorra .membro{background:var(--painel);border:1px solid var(--borda);border-radius:16px;padding:7px;display:flex;flex-direction:column;gap:6px}
+.masmorra .m-foto{position:relative;height:76px;border-radius:11px;display:flex;align-items:flex-end;justify-content:center;background:radial-gradient(ellipse 60% 18% at 50% 88%,color-mix(in srgb,var(--acento) 70%,transparent) 0 70%,transparent 72%),linear-gradient(#ffffff0a,#ffffff02)}
+.masmorra .m-foto .sprite{--s:74px;transform:scaleX(-1);margin-bottom:-2px}
+.masmorra .tag{position:absolute;top:5px;left:5px;font-size:10.5px;font-weight:800;background:var(--ambar);color:#1a1208;border-radius:99px;padding:0 7px;line-height:1.6}
+.masmorra .tag.ruim{background:var(--vida-baixa);color:#fff}
+.masmorra .m-info{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:3px 6px;padding:0 2px}
+.masmorra .m-info b{grid-column:1/-1;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.masmorra .m-nv{font:700 12px "Chakra Petch",sans-serif;color:var(--ambar)}
+.masmorra .barra-v{grid-column:1/-1;display:block;height:7px;border-radius:99px;background:#ffffff14;overflow:hidden}
+.masmorra .barra-v i{display:block;height:100%;border-radius:99px;background:var(--vida);transition:width .3s}
+.masmorra .barra-v.baixa i{background:var(--vida-baixa)}
+.masmorra .barra-v.xp{height:3px;margin-top:1px}
+.masmorra .barra-v.xp i{background:var(--xp)}
+.masmorra .m-hp,.masmorra .m-evo{font-size:11.5px;color:var(--suave);line-height:1.25}
+.masmorra .m-hp{text-align:right}
+.masmorra .m-evo{grid-column:1/-1}
+.masmorra .membro.caido .m-foto .sprite{filter:grayscale(1) brightness(.55)}
+.masmorra .membro.caido .m-info{opacity:.7}
+.masmorra .membro.vago{border-style:dashed;border-color:#ffffff26;background:none;align-items:center;justify-content:center;text-align:center;min-height:160px;color:var(--suave);gap:2px}
+.masmorra .membro.vago b{font-size:13px;color:var(--tinta)}
+.masmorra .membro.vago small{font-size:11.5px;line-height:1.3}
+@media (min-width:880px){.masmorra .time{grid-template-columns:1fr}
+.masmorra .membro{flex-direction:row;align-items:center;padding:8px}
+.masmorra .m-foto{width:96px;height:78px;flex:none}
+.masmorra .m-info{flex:1}
+.masmorra .membro.vago{min-height:78px;flex-direction:column}}
+.masmorra .como{background:var(--painel);border:1px solid var(--borda);border-radius:14px;padding:10px 14px}
+.masmorra .como summary{cursor:pointer;font-weight:700;font-size:15px}
+.masmorra .legenda{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin:12px 0 10px}
+.masmorra .legenda .li{display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.25;font-weight:600}
+.masmorra .legenda img{width:26px;height:26px}
+.masmorra .legenda small{display:block;color:var(--suave);font-size:11.5px}
+.masmorra .como p{font-size:13.5px;color:var(--suave);margin:6px 0 0}
+.masmorra .como p b{color:var(--tinta)}
+.masmorra .btn{border:1px solid #ffffff30;background:var(--painel2);color:var(--tinta);border-radius:12px;padding:10px 20px;font:700 15px "Chakra Petch",sans-serif;min-height:46px;box-shadow:0 3px 0 #0009;transition:transform .08s,box-shadow .08s}
+.masmorra .btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #0009}
+.masmorra .btn.forte{background:var(--casco);border-color:#ff5a7344;color:#fff;box-shadow:0 4px 0 #64081a}
+.masmorra .btn:disabled{opacity:.4;cursor:default}
+.masmorra .fundo-modal{position:fixed;inset:0;z-index:60;background:#05040ad0;backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:12px}
+.masmorra .fundo-modal.aberto{display:flex}
+.masmorra .modal{background:linear-gradient(#221d30,#17131f);border:1px solid #ffffff1f;box-shadow:0 0 0 4px #00000080,0 30px 60px -20px #000;border-radius:22px;width:min(560px,100%);padding:18px;display:flex;flex-direction:column;gap:12px;max-height:94vh;overflow:auto;color:var(--tinta);animation:mm-abre .18s ease-out}
+@keyframes mm-abre{from{transform:translateY(8px) scale(.98);opacity:0}}
+.masmorra .modal h2{margin:0;font-size:23px;line-height:1.15;text-align:center}
+.masmorra .modal h2.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.masmorra .modal p{margin:0;color:var(--suave);text-align:center}
+.masmorra .corpo{display:flex;flex-direction:column;gap:12px}
+.masmorra .linha-btn{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.masmorra .opcoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.masmorra .opcao{--cor:#888;border:1px solid #ffffff1c;background:var(--painel);border-radius:16px;padding:6px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;color:var(--tinta);transition:transform .12s,border-color .12s}
+.masmorra button.opcao:hover:not(:disabled){border-color:var(--cor);transform:translateY(-2px)}
+.masmorra .opcao:disabled{opacity:.4;cursor:default}
+.masmorra .o-foto{width:100%;display:flex;justify-content:center;border-radius:12px;background:radial-gradient(ellipse 55% 45% at 50% 62%,color-mix(in srgb,var(--cor) 60%,transparent),transparent 70%)}
+.masmorra .o-foto .sprite{--s:clamp(66px,19vw,92px)}
+.masmorra .opcao b{font-size:14px;line-height:1.2}
+.masmorra .opcao small{font-size:12px;color:var(--suave)}
+.masmorra .chips{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.masmorra .mult{font:700 12px "Chakra Petch",sans-serif;padding:1px 8px;border-radius:99px;background:#ffffff16}
+.masmorra .mult.bom{background:#1f8a4c;color:#fff}
+.masmorra .mult.ruim{background:#b3122e;color:#fff}
+.masmorra .barra-v.mini{width:80%;height:5px;margin:2px 0}
+.masmorra .cena{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;gap:2px 8px;padding:12px;border-radius:16px;overflow:hidden;min-height:250px;background:radial-gradient(ellipse 80% 40% at 50% 0,#ffffff12,transparent),linear-gradient(180deg,var(--ceu1),var(--ceu2) 55%,color-mix(in srgb,var(--plat) 40%,#000) 55%,color-mix(in srgb,var(--plat) 18%,#000));cursor:pointer;user-select:none}
+.masmorra .cena.de-chefe{box-shadow:inset 0 0 0 2px #ff2d5588,inset 0 0 50px #ff2d5533}
+.masmorra .hp{background:#0d0b14eb;border:1px solid #ffffff26;border-radius:12px;padding:7px 10px;align-self:center;display:flex;flex-direction:column;gap:3px;z-index:1}
+.masmorra .hp-top{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.masmorra .hp-top b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.masmorra .hp-top span{font:700 12px "Chakra Petch",sans-serif;color:var(--ambar);flex:none}
+.masmorra .hp small{font-size:11.5px;color:var(--suave);text-align:right;line-height:1.2}
+.masmorra .hp .barra-v{height:8px}
+.masmorra .hp-tipos{display:flex;gap:3px;flex-wrap:wrap}
+.masmorra .hp-tipos .tipo{font-size:10px;padding:0 6px}
+.masmorra .hp.dele{grid-area:1/1}
+.masmorra .poke.dele{grid-area:1/2}
+.masmorra .poke.meu{grid-area:2/1}
+.masmorra .hp.meu{grid-area:2/2}
+.masmorra .poke{position:relative;display:flex;justify-content:center;align-items:flex-end;height:118px}
+.masmorra .plat{position:absolute;bottom:4px;left:50%;width:84%;height:24px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,color-mix(in srgb,var(--plat) 80%,#fff 20%) 0 40%,color-mix(in srgb,var(--plat) 70%,#000) 42% 68%,transparent 70%)}
+.masmorra .poke .sprite{--s:clamp(96px,27vw,128px);position:relative;margin-bottom:6px;transition:opacity .45s,translate .45s}
+.masmorra .poke.meu .sprite{transform:scaleX(-1)}
+.masmorra .cena.de-chefe .poke.dele .sprite{--s:clamp(110px,31vw,148px);filter:drop-shadow(0 0 10px #ff2d5599)}
+.masmorra .sprite.caiu{opacity:0;translate:0 26px}
+.masmorra .vazio-poke{position:relative;font:700 38px "Chakra Petch",sans-serif;color:#ffffff38;margin-bottom:18px}
+.masmorra .vazio-hp{color:#fff;font-weight:700;font-size:14px;text-align:center}
+.masmorra .dano{position:absolute;top:6px;left:50%;transform:translateX(-50%);font:700 24px "Chakra Petch",sans-serif;color:#fff;text-shadow:0 2px 0 #000,0 0 8px #000;opacity:0;pointer-events:none;white-space:nowrap;z-index:2}
+.masmorra .dano.mostra{animation:mm-sobe .75s ease-out}
+.masmorra .dano.forte{color:#ffd34d;font-size:28px}
+.masmorra .dano.fraco{color:#c9c2d6;font-size:19px}
+@keyframes mm-sobe{0%{opacity:0;translate:0 10px}18%{opacity:1}100%{opacity:0;translate:0 -28px}}
+.masmorra .poke.dele .sprite.investe{animation:mm-investeE .3s}
+.masmorra .poke.meu .sprite.investe{animation:mm-investeM .3s}
+@keyframes mm-investeE{50%{translate:-16px 12px}}
+@keyframes mm-investeM{50%{translate:16px -12px}}
+.masmorra .sprite.atingido{animation:mm-pisca .36s}
+@keyframes mm-pisca{0%,50%{filter:brightness(3.2)}25%,75%,100%{filter:none}}
+.masmorra .cena.treme{animation:mm-treme .3s}
+@keyframes mm-treme{25%{translate:-5px 0}75%{translate:5px 0}}
+.masmorra .pular{position:absolute;right:10px;bottom:6px;font-size:11px;color:#ffffff80;z-index:1}
+.masmorra .narra{min-height:24px;color:var(--tinta)!important;font-weight:600}
+.masmorra .pergunta{color:var(--tinta)!important;font-weight:700;font-size:16px}
+.masmorra .evo-cena{position:relative;height:190px;display:grid;place-items:center;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 58%,#ffffff2a 0 16%,transparent 52%),linear-gradient(#2b2342,#120e1b)}
+.masmorra .evo-cena>span{grid-area:1/1}
+.masmorra .evo-cena .sprite{--s:150px}
+.masmorra .evo-a{animation:mm-evoA 2.2s forwards}
+.masmorra .evo-b{opacity:0;animation:mm-evoB 2.2s forwards}
+.masmorra .evo-a .sprite,.masmorra .evo-b .sprite{animation:mm-branco 2.2s forwards}
+.masmorra .evo-cena::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;animation:mm-clarao 2.2s forwards;pointer-events:none}
+@keyframes mm-branco{0%{filter:none}14%,84%{filter:brightness(0) invert(1) drop-shadow(0 0 14px #fff)}100%{filter:none}}
+@keyframes mm-evoA{0%,24%{opacity:1}30%{opacity:0}38%{opacity:1}45%{opacity:0}52%{opacity:1}57%{opacity:0}62%{opacity:1}66%{opacity:0}70%{opacity:1}73%{opacity:0}76%{opacity:1}78%,100%{opacity:0}}
+@keyframes mm-evoB{0%,24%{opacity:0}30%{opacity:1}38%{opacity:0}45%{opacity:1}52%{opacity:0}57%{opacity:1}62%{opacity:0}66%{opacity:1}70%{opacity:0}73%{opacity:1}76%{opacity:0}78%,100%{opacity:1}}
+@keyframes mm-clarao{0%,82%{opacity:0}86%{opacity:.95}100%{opacity:0}}
+.masmorra .evo-txt{color:var(--tinta)!important;font-size:17px;animation:mm-aparece .4s 1.9s both}
+.masmorra .evo-txt b{color:var(--ambar)}
+@keyframes mm-aparece{from{opacity:0;translate:0 6px}}
+.masmorra .logo{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:4px;font:700 clamp(40px,11vw,56px)/1 "Chakra Petch",sans-serif;color:#fff;text-shadow:0 3px 0 #000,0 0 28px #ffb54755}
+.masmorra .logo img{width:50px;height:50px}
+.masmorra .lema{font-size:15px}
+.masmorra .modos{display:grid;gap:10px}
+.masmorra .modo{display:grid;text-align:left;gap:2px;padding:14px 16px;border-radius:16px;border:1px solid #ffffff24;background:var(--painel2);color:var(--tinta);box-shadow:0 4px 0 #0009;transition:transform .1s}
+.masmorra .modo:hover{transform:translateY(-1px)}
+.masmorra .modo:active{transform:translateY(2px);box-shadow:0 2px 0 #0009}
+.masmorra .modo b{font:700 19px "Chakra Petch",sans-serif}
+.masmorra .modo span{font-size:13.5px;color:#ffffffbb}
+.masmorra .modo small{font-size:12px;color:var(--ambar);font-weight:700;margin-top:2px}
+.masmorra .modo.forte{background:linear-gradient(135deg,#d8193a,#9c0d25);border-color:#ff6a8255;box-shadow:0 4px 0 #5c0715}
+.masmorra .modo.forte small{color:#ffe08a}
+.masmorra .dicas{list-style:none;padding:12px 2px 0;margin:2px 0 0;display:grid;gap:9px;border-top:1px solid #ffffff14}
+.masmorra .dicas li{display:flex;gap:10px;align-items:center;font-size:13.5px;color:var(--suave)}
+.masmorra .dicas img{width:24px;height:24px}
+.masmorra .placar-fim{display:flex;flex-direction:column;align-items:center;gap:2px}
+.masmorra .pf-num{font:700 76px/1 "Chakra Petch",sans-serif;color:var(--ambar);text-shadow:0 0 34px #ffb54766}
+.masmorra .pf-de{color:var(--suave);font-size:14px}
+.masmorra .selo{margin-top:8px;background:var(--ambar);color:#1a1208;font-weight:800;font-size:13px;border-radius:99px;padding:2px 12px}
+.masmorra .pips.grandes{grid-template-columns:repeat(10,20px);margin:0 auto}
+.masmorra .pips.grandes i{height:10px}
+.masmorra .numeros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.masmorra .numeros div{background:var(--painel);border-radius:12px;padding:8px 4px;text-align:center}
+.masmorra .numeros b{display:block;font:700 22px/1.1 "Chakra Petch",sans-serif}
+.masmorra .numeros small{font-size:11px;color:var(--suave);line-height:1.2;display:block}
+.masmorra .aviso{width:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#2a0f18;border:1px solid #ff5a6e55;border-radius:12px;padding:7px 12px;font-size:13.5px;font-weight:600;color:#ffd6dc}
+.masmorra .aviso[hidden]{display:none}
+.masmorra .dica{width:min(100%,540px);display:flex;gap:12px;align-items:flex-start;background:#2b2110;border:2px solid var(--ambar);border-radius:12px;padding:10px 12px;animation:mm-abre .2s ease-out}
+.masmorra .dica[hidden]{display:none}
+.masmorra .dica img{width:28px;height:28px;margin-top:2px}
+.masmorra .dica p{margin:0;font-size:14px;line-height:1.4;color:#fff3dc}
+.masmorra .dica .linha{display:flex;gap:12px;margin-top:6px}
+.masmorra .dica button{border:0;background:none;padding:2px 0;font-weight:700;font-size:13.5px;color:var(--ambar)}
+.masmorra .dica button.fraco{color:#d9c8a8;font-weight:500}
+.masmorra .dica-luta{background:#2b2110;border-radius:10px;padding:8px 10px;color:#fff3dc!important;font-size:13.5px}
+.masmorra .acoes-topo{margin-left:auto;display:flex;gap:8px}
+.masmorra .acoes-topo .btn-menu{margin-left:0;display:inline-flex;align-items:center;gap:6px}
+.masmorra .btn-menu svg{width:18px;height:18px;flex:none}
+@media (max-width:520px){.masmorra .btn-som-txt,.masmorra .aviso .dica-aviso{display:none}
+.masmorra .acoes-topo .btn-menu{padding:6px 11px}}
+.masmorra .trocas{display:grid;gap:8px}
+.masmorra .troca{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:12px;border-radius:14px;border:1px solid #ffffff22;background:var(--painel2);color:var(--tinta);text-align:center;box-shadow:0 3px 0 #0009;font-weight:600;font-size:14px}
+.masmorra .troca:hover:not(:disabled){border-color:var(--ambar)}
+.masmorra .troca:disabled{opacity:.4;cursor:default}
+.masmorra .troca .seta{color:var(--suave);font-size:12px;font-weight:500}
+.masmorra .troca .recebe{color:var(--ambar)}
+.masmorra .brasas{display:inline-flex;align-items:center;gap:6px;font:700 18px "Chakra Petch",sans-serif;color:var(--ambar)}
+.masmorra .brasas img{width:22px;height:22px}
+.masmorra .saldo{display:flex;justify-content:center}
+.masmorra .melhorias{display:grid;gap:8px}
+.masmorra .melhoria{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--painel);border:1px solid var(--borda);text-align:left}
+.masmorra .melhoria img{width:30px;height:30px}
+.masmorra .melhoria b{display:block;font-size:14.5px}
+.masmorra .melhoria small{color:var(--suave);font-size:12.5px}
+.masmorra .melhoria.feita{border-color:#46d48355}
+.masmorra .melhoria .btn{min-height:40px;padding:6px 14px;font-size:14px;white-space:nowrap}
+.masmorra .feito-txt{color:var(--vida);font-weight:700;font-size:13px}
+.masmorra .nota{font-size:12.5px!important}
+.masmorra .ganho{display:flex;justify-content:center;gap:8px;align-items:center;font-size:14px;color:var(--suave)}
+.masmorra .opcoes.quatro{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:560px){.masmorra .opcoes.quatro{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.masmorra .time.quatro{grid-template-columns:repeat(2,minmax(0,1fr))}
+.masmorra .membro.vago.quatro-vago{min-height:120px}
+@media (min-width:880px){.masmorra .time.quatro{grid-template-columns:1fr}}
+@media (max-width:520px){.masmorra .en-num span{display:none}
+.masmorra .pips{grid-template-columns:repeat(10,8px);gap:2px}
+.masmorra .prof{gap:9px}}
+@media (prefers-reduced-motion:reduce){.masmorra *,.masmorra *::before,.masmorra *::after{animation:none!important;transition:none!important}
+.masmorra .evo-a{display:none}
+.masmorra .evo-b{opacity:1}}
+.masmorra .cor-ambar{color:var(--ambar)}
+.masmorra .dica-aviso{font-weight:500;color:#ffb3bd}
+.masmorra .nota.erro{color:#ff9aa8!important}
+.masmorra .nota a,.masmorra .ganho a{color:var(--ambar);font-weight:700;text-decoration:underline}
+.masmorra .ganho b{color:var(--tinta)}
+.masmorra{font-family:"Figtree Variable",system-ui,sans-serif;line-height:1.45;color-scheme:dark}
+@media (max-width:520px){.masmorra{border-width:6px;border-radius:20px;padding:12px 10px 14px}}

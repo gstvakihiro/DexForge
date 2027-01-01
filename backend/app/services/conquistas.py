@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.models.conquista import UserConquista
 from app.models.user import User
 from app.services.estatisticas import TOTAL_POKEDEX_NACIONAL, Estatisticas, calcular
+from app.services.masmorra import MELHORIAS
 
 TOTAL_TIPOS = 18
 INICIAIS_KANTO = {1, 4, 7}  # Bulbasaur, Charmander, Squirtle
@@ -89,6 +90,12 @@ CONQUISTAS: list[Conquista] = [
               lambda e: e.duelo_baralho_inteiro),
     Conquista("sem_truques", "🎩", "Sem truques", "Vença um duelo sem usar Espiar, Trocar nem Turbo", 1,
               lambda e: e.duelo_sem_truques),
+    Conquista("primeira_descida", "🔦", "Primeira descida", "Termine uma partida da Masmorra", 1,
+              lambda e: e.masmorra_partidas),
+    Conquista("fundo_da_masmorra", "🕯️", "Fundo da masmorra", "Conquiste os 10 andares da Masmorra", 1,
+              lambda e: e.masmorra_vitorias),
+    Conquista("acampamento_completo", "🏕️", "Acampamento completo", "Compre todas as melhorias do Acampamento", len(MELHORIAS),
+              lambda e: e.masmorra_melhorias),
     Conquista("mestre_pokemon", "👑", "Mestre Pokémon", "Complete a Pokédex Nacional", TOTAL_POKEDEX_NACIONAL,
               lambda e: e.capturados),
 ]

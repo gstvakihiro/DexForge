@@ -64,6 +64,7 @@ class FontesXP(BaseModel):
     grade: int
     maior_menor: int
     duelo: int
+    masmorra: int
 
 
 class NivelOut(BaseModel):
