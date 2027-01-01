@@ -61,10 +61,11 @@ export default function IconeDeJogo({ jogo }: { jogo: Jogo }) {
       // Uma grade 3×3 com a diagonal preenchida
       return (
         <Moldura fundo="linear-gradient(160deg, #2a4d42, #183029)">
-          <div className="absolute inset-2 grid grid-cols-3 gap-1">
+          {/* Linhas e colunas fixas: os sprites nunca empurram a grade pra fora do ícone */}
+          <div className="absolute inset-2 grid grid-cols-3 grid-rows-3 gap-1">
             {[1, 0, 0, 0, 25, 0, 0, 0, 7].map((id, i) => (
-              <span key={i} className={`flex items-center justify-center rounded-md ${id ? "bg-emerald-300/30 ring-1 ring-emerald-200/50" : "bg-white/10"}`}>
-                {id ? <Sprite id={id} tam={22} tamSm={27} /> : null}
+              <span key={i} className={`flex min-h-0 items-center justify-center overflow-hidden rounded-md ${id ? "bg-emerald-300/30 ring-1 ring-inset ring-emerald-200/50" : "bg-white/10"}`}>
+                {id ? <Sprite id={id} tam={19} tamSm={23} /> : null}
               </span>
             ))}
           </div>
