@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import IconeDeJogo from "@/components/icone-de-jogo";
 import { useLogado } from "@/lib/use-logado";
 import { obterResumoDex, type ResumoDex } from "@/lib/dex-do-dia/api";
 import { sequenciaDeDias, useDexDoDia } from "@/lib/dex-do-dia/historico";
@@ -14,10 +15,6 @@ import { juntarRecordes, useRecordes } from "@/lib/maior-menor/historico";
 import { useLigaDeHoje } from "@/lib/liga/historico";
 import { ESTAGIOS } from "@/lib/liga/liga";
 import { diaCurto } from "@/lib/liga/modo";
-
-function sprite(id: number) {
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
-}
 
 export function Chama({ className = "size-4" }: { className?: string }) {
   return (
@@ -130,15 +127,7 @@ export default function Jogos() {
         className="group flex flex-col gap-4 rounded-2xl border-2 border-tinta/10 bg-painel p-5 transition-colors hover:border-tinta"
       >
         <div className="flex items-center gap-4">
-          <div className="flex size-20 shrink-0 items-center justify-center rounded-2xl bg-[#2B3A44] sm:size-24">
-            {/* Silhueta de um Pokémon qualquer só pra ilustrar (não é o do dia) */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/94.png"
-              alt=""
-              className="size-16 object-contain brightness-0 sm:size-20"
-            />
-          </div>
+          <IconeDeJogo jogo="dex" />
           <div className="min-w-0">
             <p className="text-sm text-tinta-suave">{hoje ? `Hoje · ${diaCurto(hoje)}` : "Hoje"}</p>
             <h2 className="font-display text-2xl font-bold text-tinta">Dex do Dia</h2>
@@ -174,14 +163,7 @@ export default function Jogos() {
         className="flex flex-col gap-4 rounded-2xl border-2 border-tinta/10 bg-painel p-5 transition-colors hover:border-tinta"
       >
         <div className="flex items-center gap-4">
-          <div className="grid size-20 shrink-0 grid-cols-3 gap-1 rounded-2xl bg-[#1F3B33] p-2 sm:size-24" aria-hidden>
-            {[1, 0, 4, 0, 25, 0, 7, 0, 133].map((id, i) => (
-              <span key={i} className={`flex items-center justify-center rounded-[5px] ${id ? "bg-emerald-400/25" : "bg-white/10"}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {id ? <img src={sprite(id)} alt="" className="size-full object-contain [image-rendering:pixelated]" /> : null}
-              </span>
-            ))}
-          </div>
+          <IconeDeJogo jogo="grade" />
           <div className="min-w-0">
             <p className="text-sm text-tinta-suave">{hoje ? `Hoje · ${diaCurto(hoje)}` : "Hoje"}</p>
             <h2 className="font-display text-2xl font-bold text-tinta">Grade do Dia</h2>
@@ -202,12 +184,7 @@ export default function Jogos() {
         className="flex flex-col gap-4 rounded-2xl border-2 border-tinta/10 bg-painel p-5 transition-colors hover:border-tinta"
       >
         <div className="flex items-center gap-4">
-          <div className="relative flex size-20 shrink-0 items-center justify-center rounded-2xl bg-[#3B2A44] sm:size-24" aria-hidden>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={sprite(143)} alt="" className="absolute bottom-1 left-0 size-12 object-contain [image-rendering:pixelated] sm:size-14" />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={sprite(25)} alt="" className="absolute right-0 top-1 size-10 object-contain [image-rendering:pixelated] sm:size-12" />
-          </div>
+          <IconeDeJogo jogo="maior-menor" />
           <div className="min-w-0">
             <h2 className="font-display text-2xl font-bold text-tinta">Maior ou Menor</h2>
             <p className="text-sm text-tinta-suave">Qual é mais pesado, mais alto, mais rápido ou mais forte? Quantos você acerta seguidos?</p>
@@ -225,13 +202,7 @@ export default function Jogos() {
         className="flex flex-col gap-4 rounded-2xl border-2 border-tinta/10 bg-painel p-5 transition-colors hover:border-tinta"
       >
         <div className="flex items-center gap-4">
-          <div
-            className="flex size-20 shrink-0 items-end justify-center rounded-2xl pb-2 sm:size-24 [background:radial-gradient(circle_at_50%_62%,#ffb54766_0_18%,#2a2236_42%,#0d0b12_75%)]"
-            aria-hidden
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={sprite(41)} alt="" className="size-14 object-contain [image-rendering:pixelated] sm:size-16" />
-          </div>
+          <IconeDeJogo jogo="masmorra" />
           <div className="min-w-0">
             <p className="text-sm text-tinta-suave">{hoje ? `Hoje · ${diaCurto(hoje)}` : "Hoje"}</p>
             <h2 className="font-display text-2xl font-bold text-tinta">Masmorra do Dia</h2>
@@ -250,13 +221,7 @@ export default function Jogos() {
         className="flex flex-col gap-4 rounded-2xl border-2 border-tinta/10 bg-painel p-5 transition-colors hover:border-tinta"
       >
         <div className="flex items-center gap-4">
-          <div className="relative size-20 shrink-0 sm:size-24" aria-hidden>
-            <span className="absolute left-0 top-1 flex h-16 w-12 -rotate-6 items-center justify-center rounded-lg bg-[#2f6fdb] ring-2 ring-white sm:h-20 sm:w-14">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={sprite(6)} alt="" className="size-12 object-contain [image-rendering:pixelated]" />
-            </span>
-            <span className="absolute right-0 top-2 h-16 w-12 rotate-6 rounded-lg ring-2 ring-white [background:repeating-linear-gradient(135deg,#7c4dcc_0_6px,#6540ad_6px_12px)] sm:h-20 sm:w-14" />
-          </div>
+          <IconeDeJogo jogo="duelo" />
           <div className="min-w-0">
             <p className="text-sm text-tinta-suave">{hoje ? `Hoje · ${diaCurto(hoje)}` : "Hoje"}</p>
             <h2 className="font-display text-2xl font-bold text-tinta">Duelo de stats</h2>
@@ -275,12 +240,7 @@ export default function Jogos() {
         className="flex flex-col gap-4 rounded-2xl border-2 border-tinta/10 bg-painel p-5 transition-colors hover:border-tinta"
       >
         <div className="flex items-center gap-4">
-          <div className="flex size-20 shrink-0 items-end justify-center rounded-2xl bg-[#3A3B2C] pb-3 sm:size-24">
-            {[149, 248].map((id) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={id} src={sprite(id)} alt="" className="size-10 object-contain [image-rendering:pixelated] sm:size-12" />
-            ))}
-          </div>
+          <IconeDeJogo jogo="liga" />
           <div className="min-w-0">
             <h2 className="font-display text-2xl font-bold text-tinta">Liga</h2>
             <p className="text-sm text-tinta-suave">Monte um time na sorte e enfrente 5 adversários até o Campeão.</p>

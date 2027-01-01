@@ -364,10 +364,10 @@ export function alvoChefe(e: Estado): { alvo: number; p: Poke } | null {
   return id ? { alvo, p: P(id) } : null;
 }
 
-export function textoDeCompartilhar(e: Estado, url: string): string {
+export function textoDeCompartilhar(e: Estado): string {
   const cab = e.modo === "dia" ? `DexForge · Masmorra do Dia ${e.dia.slice(8)}/${e.dia.slice(5, 7)}` : "DexForge · Masmorra";
   const trilha = Array.from({ length: ANDARES }, (_, k) => (k < e.andar ? "🟧" : "⬛")).join("");
   return `${cab}\n${e.venceu ? "Conquistei os 10 andares!" : `Cheguei no andar ${e.andar} de ${ANDARES}`}\n${trilha}\nTime: ${e.time
     .map((m) => `${P(m.id).nome} Nv ${m.nivel}`)
-    .join(", ")}\n${url}`;
+    .join(", ")}`;
 }

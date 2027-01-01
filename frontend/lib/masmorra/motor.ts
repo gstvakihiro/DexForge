@@ -78,8 +78,8 @@ export interface Conta {
 export interface OpcoesMasmorra {
   /** Hoje, no horário de Brasília (AAAA-MM-DD) */
   hoje: string;
-  /** Link do jogo, pro texto de compartilhar */
-  url: string;
+  /** Link do resultado, pro compartilhar (a prévia do link mostra a imagem do resultado) */
+  url: (e: Estado) => string;
   urlEntrar: string;
   conta: Conta | null;
 }
@@ -1016,11 +1016,11 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
     }
   }
   async function compartilhar(b: HTMLElement) {
-    const texto = textoDeCompartilhar(E(), op.url);
+    const e = E(), url = op.url(e), texto = textoDeCompartilhar(e);
     try {
-      if (navigator.share) await navigator.share({ text: texto });
+      if (navigator.share) await navigator.share({ text: texto, url });
       else {
-        await navigator.clipboard.writeText(texto);
+        await navigator.clipboard.writeText(`${texto}\n${url}`);
         b.textContent = "Copiado!";
       }
     } catch {

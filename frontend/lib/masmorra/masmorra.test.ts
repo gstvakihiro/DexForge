@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { codificarResultado, decodificarResultado } from "./compartilhar";
 import {
   alvoChefe,
   brasasDaPartida,
@@ -108,6 +109,17 @@ describe("Masmorra", () => {
     expect(alvoChefe(e)?.alvo).toBe(5);
     e.andar = 7;
     expect(alvoChefe(e)).toBeNull();
-    expect(textoDeCompartilhar({ ...e, andar: 6, venceu: false, time: [] }, "https://x")).toContain("Cheguei no andar 6 de 10\n🟧🟧🟧🟧🟧🟧⬛⬛⬛⬛");
+    expect(textoDeCompartilhar({ ...e, andar: 6, venceu: false, time: [] })).toContain("Cheguei no andar 6 de 10\n🟧🟧🟧🟧🟧🟧⬛⬛⬛⬛");
+  });
+
+  it("o código do link compartilhado vai e volta", () => {
+    const { e } = partida();
+    Object.assign(e, { andar: 7, venceu: false, passos: 164, time: [{ id: 6, nivel: 20, xp: 0, vida: 1 }, { id: 130, nivel: 20, xp: 0, vida: 1 }] });
+    const codigo = codificarResultado(e);
+    expect(codigo).toBe("d-2026-12-31.7.0.164.6-130");
+    expect(decodificarResultado(codigo)).toEqual({ modo: "dia", dia: "2026-12-31", andar: 7, venceu: false, passos: 164, time: [6, 130] });
+    expect(decodificarResultado("l.7.1.10.6")).toBeNull(); // venceu sem chegar no 10
+    expect(decodificarResultado("l.3.0.10.0")).toBeNull();
+    expect(decodificarResultado("l.3.0.10.1-2-3-4-5")).toBeNull();
   });
 });
