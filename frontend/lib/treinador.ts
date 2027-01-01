@@ -36,6 +36,8 @@ export interface HojeDoTreinador {
   masmorra_andar: number | null;
   masmorra_venceu: boolean | null;
   masmorra_passos: number | null;
+  /** Recorde de todos os tempos no Abismo sem fundo */
+  abismo_recorde: number | null;
 }
 
 export interface Perfil {
@@ -52,6 +54,7 @@ export interface Perfil {
   recorde_maior_menor: number | null;
   vitorias_duelo: number;
   recorde_masmorra: number | null;
+  recorde_abismo: number | null;
   time_favorito: string | null;
   time: { pokemon_id: number; pokemon_nome: string }[];
   conquistas_recentes: { codigo: string; emoji: string; titulo: string }[];
@@ -64,7 +67,7 @@ export interface Perfil {
   meu_hoje: HojeDoTreinador | null;
 }
 
-export type JogoDoPlacar = "dex" | "liga" | "grade" | "duelo" | "masmorra";
+export type JogoDoPlacar = "dex" | "liga" | "grade" | "duelo" | "masmorra" | "abismo";
 export type EscopoDoPlacar = "amigos" | "todos";
 
 export interface LinhaDoPlacar {

@@ -94,6 +94,8 @@ CONQUISTAS: list[Conquista] = [
               lambda e: e.masmorra_partidas),
     Conquista("fundo_da_masmorra", "🕯️", "Fundo da masmorra", "Conquiste os 10 andares da Masmorra", 1,
               lambda e: e.masmorra_vitorias),
+    Conquista("sem_fundo", "🌌", "Sem fundo", "Chegue ao andar 20 no Abismo sem fundo", 20,
+              lambda e: e.masmorra_abismo),
     Conquista("acampamento_completo", "🏕️", "Acampamento completo", "Compre todas as melhorias do Acampamento", len(MELHORIAS),
               lambda e: e.masmorra_melhorias),
     Conquista("mestre_pokemon", "👑", "Mestre Pokémon", "Complete a Pokédex Nacional", TOTAL_POKEDEX_NACIONAL,

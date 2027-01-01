@@ -34,7 +34,16 @@ function Abas<T extends string>({
   pilula?: boolean;
 }) {
   return (
-    <div role="tablist" aria-label={rotulo} className={pilula ? "flex gap-2" : "grid auto-cols-fr grid-flow-col gap-1 rounded-2xl bg-tela-funda p-1"}>
+    <div
+      role="tablist"
+      aria-label={rotulo}
+      className={
+        pilula
+          ? "flex gap-2"
+          : // Muitas abas: no celular, quebram em duas linhas; no computador, cabem numa só
+            `grid gap-1 rounded-2xl bg-tela-funda p-1 ${opcoes.length > 5 ? "grid-cols-4 sm:grid-flow-col sm:grid-cols-none sm:auto-cols-fr" : "auto-cols-fr grid-flow-col"}`
+      }
+    >
       {opcoes.map(([v, texto]) => {
         const ativo = v === valor;
         return (
@@ -81,7 +90,14 @@ function Linha({ linha, jogo }: { linha: LinhaDoPlacar; jogo: JogoDoPlacar }) {
           <span className="text-xs text-tinta-suave">Ainda não jogou hoje</span>
         )}
       </span>
-      {jogo === "masmorra" ? (
+      {jogo === "abismo" ? (
+        hoje.abismo_recorde !== null && (
+          <span className="flex shrink-0 flex-col items-end text-right">
+            <span className="font-display text-lg font-bold leading-tight text-[#7c4dcc] dark:text-[#c9a6ff]">Andar {hoje.abismo_recorde}</span>
+            <span className="text-xs text-tinta-suave">recorde</span>
+          </span>
+        )
+      ) : jogo === "masmorra" ? (
         hoje.masmorra_andar !== null && (
           <span className="flex shrink-0 flex-col items-end text-right">
             <span className={`font-display text-lg font-bold leading-tight ${hoje.masmorra_venceu ? "text-emerald-600 dark:text-emerald-400" : "text-tinta"}`}>
@@ -264,6 +280,7 @@ export default function Placar({ jogoInicial }: { jogoInicial: JogoDoPlacar }) {
           ["grade", "Grade"],
           ["duelo", "Duelo"],
           ["masmorra", "Masmorra"],
+          ["abismo", "Abismo"],
           ["liga", "Liga"],
         ]}
         valor={jogo}
@@ -322,9 +339,9 @@ export default function Placar({ jogoInicial }: { jogoInicial: JogoDoPlacar }) {
           )}
           {mostrado.linhas.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-2xl bg-painel px-4 py-10 text-center">
-              <p className="text-tinta-suave">Ninguém jogou {jogo === "dex" ? "o Dex do Dia" : jogo === "grade" ? "a Grade do Dia" : jogo === "duelo" ? "o Duelo do Dia" : jogo === "masmorra" ? "a Masmorra do Dia" : "a Liga do Dia"} ainda hoje.</p>
+              <p className="text-tinta-suave">Ninguém jogou {jogo === "dex" ? "o Dex do Dia" : jogo === "grade" ? "a Grade do Dia" : jogo === "duelo" ? "o Duelo do Dia" : jogo === "masmorra" ? "a Masmorra do Dia" : jogo === "abismo" ? "o Abismo sem fundo" : "a Liga do Dia"} ainda{jogo === "abismo" ? "" : " hoje"}.</p>
               <Link
-                href={jogo === "dex" ? "/jogos/dex-do-dia" : jogo === "grade" ? "/jogos/grade" : jogo === "duelo" ? "/jogos/duelo" : jogo === "masmorra" ? "/jogos/masmorra" : "/liga"}
+                href={jogo === "dex" ? "/jogos/dex-do-dia" : jogo === "grade" ? "/jogos/grade" : jogo === "duelo" ? "/jogos/duelo" : jogo === "masmorra" || jogo === "abismo" ? "/jogos/masmorra" : "/liga"}
                 className="rounded-xl bg-casco px-5 py-2.5 font-display font-semibold text-white shadow-[0_4px_0_0_var(--color-casco-escuro)]"
               >
                 Jogar agora
@@ -348,6 +365,8 @@ export default function Placar({ jogoInicial }: { jogoInicial: JogoDoPlacar }) {
           <p className="text-xs text-tinta-suave">
             {jogo === "dex"
               ? "Quem acertou os dois modos fica na frente; entre eles, menos palpites somados. Clique num nome para ver o perfil."
+              : jogo === "abismo"
+                ? "O andar mais fundo que cada um já alcançou no Abismo sem fundo (o modo infinito da Masmorra, liberado depois de conquistar os 10 andares); empate: quem chegou lá antes. Clique num nome para ver o perfil."
               : jogo === "masmorra"
                 ? "Quem desceu mais fundo na Masmorra do Dia fica na frente; empate: menos passos. Clique num nome para ver o perfil."
               : jogo === "duelo"

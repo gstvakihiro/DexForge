@@ -60,7 +60,8 @@ def test_validacoes(client, auth):
     assert _jogar(client, auth, recrutados=20, derrotados=3).status_code == 400
     assert _jogar(client, auth, time=[0]).status_code == 400
     assert _jogar(client, auth, time=[1, 2, 3, 4, 5]).status_code == 422
-    assert _jogar(client, auth, andar=11).status_code == 422
+    assert _jogar(client, auth, andar=11).status_code == 400  # só o Abismo passa do 10
+    assert _jogar(client, auth, andar=1000, modo="infinito").status_code == 422
     assert _jogar(client, auth, modo="dia", dia=hoje_na_liga() - timedelta(days=3)).status_code == 400
     assert _jogar(client, auth, andar=5, chefes=1).status_code == 201  # venceu o chefe e caiu antes de descer
     assert client.post("/me/masmorra/partidas", json={}).status_code == 401
@@ -103,3 +104,34 @@ def test_placar_e_perfil(client, db):
     p = client.get("/treinadores/duda").json()
     assert p["recorde_masmorra"] == 9
     assert p["hoje"]["masmorra_andar"] == 2
+
+
+def test_abismo_sem_fundo(client, auth, db):
+    # Só libera depois de conquistar os 10 andares
+    assert _jogar(client, auth, modo="infinito", andar=12, chefes=2).status_code == 403
+    _jogar(client, auth, andar=10, venceu=True)
+    assert client.get("/me/masmorra", headers=auth).json()["conquistou"] is True
+
+    r = _jogar(client, auth, modo="infinito", andar=23, chefes=4, derrotados=50, recrutados=5)
+    assert r.status_code == 201
+    assert r.json()["xp_ganho"] == 23 * 3 and r.json()["resumo"]["recorde_infinito"] == 23
+    assert _jogar(client, auth, modo="infinito", andar=23, chefes=2).status_code == 400  # passou do 20 sem vencer o chefe
+    assert _jogar(client, auth, modo="infinito", andar=20, chefes=4).status_code == 201  # caiu no chefe do 20
+    assert _jogar(client, auth, modo="infinito", andar=12, venceu=True, chefes=2).status_code == 400  # não tem fim
+    assert _jogar(client, auth, modo="livre", andar=12, chefes=2).status_code == 400  # só o Abismo passa do 10
+
+    _jogar(client, auth, modo="infinito", andar=21, chefes=4)
+    client.put("/me/treinador", json={"nome": "fundo"}, headers=auth)
+    outro = _headers(_criar_usuario(db, nome="raso"))
+    client.put("/me/treinador", json={"nome": "raso"}, headers=outro)
+    _jogar(client, outro, andar=10, venceu=True)
+    _jogar(client, outro, modo="infinito", andar=14, chefes=2)
+    r = client.get("/placar", params={"jogo": "abismo", "escopo": "todos"}).json()
+    assert [(l["nome"], l["hoje"]["abismo_recorde"]) for l in r["linhas"]] == [("fundo", 23), ("raso", 14)]
+
+    p = client.get("/treinadores/fundo").json()
+    assert p["recorde_abismo"] == 23 and p["recorde_masmorra"] == 10
+
+    client.post("/me/conquistas/verificar", headers=auth)
+    feitas = {c["codigo"] for c in client.get("/me/dashboard", headers=auth).json()["conquistas"] if c["desbloqueada"]}
+    assert "sem_fundo" in feitas

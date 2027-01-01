@@ -11,6 +11,9 @@ export interface ResumoMasmorra {
   masmorra_do_dia: { dia: string; andar: number; venceu: boolean; passos: number; time: number[] } | null;
   recorde_dia: number | null;
   recorde_livre: number | null;
+  recorde_infinito: number | null;
+  /** Já conquistou os 10 andares alguma vez */
+  conquistou: boolean;
   partidas: number;
   partidas_livres_hoje: number;
   brasas: number;
@@ -38,7 +41,8 @@ export const contaDaMasmorra: Conta = {
       brasas: r.brasas,
       melhorias: r.melhorias,
       doDia: r.masmorra_do_dia && { andar: r.masmorra_do_dia.andar, venceu: r.masmorra_do_dia.venceu },
-      recordes: { dia: r.recorde_dia, livre: r.recorde_livre },
+      recordes: { dia: r.recorde_dia, livre: r.recorde_livre, infinito: r.recorde_infinito },
+      conquistou: r.conquistou,
     };
   },
   async comprar(melhoria) {

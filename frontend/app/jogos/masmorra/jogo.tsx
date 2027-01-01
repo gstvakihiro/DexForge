@@ -36,7 +36,10 @@ export default function Masmorra({ compartilhado }: { compartilhado: ResultadoCo
       </Link>
       {compartilhado && (
         <p className="rounded-2xl bg-painel px-4 py-3 text-sm text-tinta">
-          <b>Resultado compartilhado{compartilhado.modo === "dia" && compartilhado.dia ? ` da Masmorra do Dia ${diaCurto(compartilhado.dia)}` : ""}:</b>{" "}
+          <b>
+            Resultado compartilhado
+            {compartilhado.modo === "dia" && compartilhado.dia ? ` da Masmorra do Dia ${diaCurto(compartilhado.dia)}` : compartilhado.modo === "infinito" ? " do Abismo sem fundo" : ""}:
+          </b>{" "}
           {frase(compartilhado)}, com {nomesDoTime(compartilhado.time)}. Será que você vai mais fundo?
         </p>
       )}

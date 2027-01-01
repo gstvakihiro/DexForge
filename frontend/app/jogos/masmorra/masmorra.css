@@ -260,3 +260,14 @@
 .masmorra .ganho b{color:var(--tinta)}
 .masmorra{font-family:"Figtree Variable",system-ui,sans-serif;line-height:1.45;color-scheme:dark}
 @media (max-width:520px){.masmorra{border-width:6px;border-radius:20px;padding:12px 10px 14px}}
+
+/* Brilhante, Abismo sem fundo e andares especiais */
+.masmorra .sprite.brilho{filter:drop-shadow(0 0 5px #ffe27acc) drop-shadow(0 0 1px #fff8d8);animation:mm-brilho 1.6s ease-in-out infinite alternate}
+@keyframes mm-brilho{to{filter:drop-shadow(0 0 10px #ffe27a) drop-shadow(0 0 2px #fff)}}
+.masmorra .poke.meu .sprite.brilho{animation-name:mm-brilho}
+.masmorra .estrela{color:#ffd24a;text-shadow:0 0 6px #ffd24a99}
+.masmorra .modo.abismo{background:linear-gradient(135deg,#2b1a44,#140b22);border-color:#b36bff66;box-shadow:0 4px 0 #0b0614}
+.masmorra .modo.abismo small{color:#d7b3ff}
+.masmorra .modo:disabled{opacity:.55;cursor:default;transform:none}
+.masmorra .aviso.evento{background:#1c1530;border-color:#b36bff55;color:#e6d7ff}
+.masmorra .aviso.evento span{font-weight:500;color:#d9c8f5}.masmorra .aviso.evento b{color:#fff}

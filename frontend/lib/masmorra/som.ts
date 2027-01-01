@@ -18,7 +18,7 @@ export interface Som {
 
 export type NomeDoSom =
   | "passo" | "item" | "bau" | "armadilha" | "fonte" | "encontro" | "golpe" | "forte"
-  | "cai" | "vitoria" | "recrutar" | "evolucao" | "descer" | "cansa" | "fim";
+  | "cai" | "vitoria" | "recrutar" | "evolucao" | "descer" | "cansa" | "fim" | "brilhante";
 
 export function criarSom(): Som {
   let ligado = true;
@@ -79,6 +79,7 @@ export function criarSom(): Som {
     evolucao: () => [392, 523, 659, 784, 1047, 1319].forEach((f, k) => tom(f, 0.14, "square", 0.04, k * 0.3)),
     descer: () => tom(620, 0.55, "triangle", 0.08, 0, 110),
     cansa: () => tom(95, 0.2, "sawtooth", 0.045),
+    brilhante: () => [1319, 1568, 1760, 2093, 2637].forEach((f, k) => tom(f, 0.12, "sine", 0.05, k * 0.07)),
     fim: () => [392, 330, 262, 196].forEach((f, k) => tom(f, 0.24, "triangle", 0.07, k * 0.22)),
   };
 

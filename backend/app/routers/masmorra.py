@@ -60,7 +60,7 @@ def resumo(db: Session, user: User) -> ResumoMasmorra:
     partidas = db.scalar(select(func.count()).where(MasmorraResultado.user_id == user.id)) or 0
     livres_hoje = db.scalar(
         select(func.count()).where(
-            MasmorraResultado.user_id == user.id, MasmorraResultado.modo == "livre", MasmorraResultado.dia == hoje
+            MasmorraResultado.user_id == user.id, MasmorraResultado.modo != "dia", MasmorraResultado.dia == hoje
         )
     ) or 0
     prog = db.get(MasmorraProgresso, user.id)
@@ -73,6 +73,10 @@ def resumo(db: Session, user: User) -> ResumoMasmorra:
         else None,
         recorde_dia=recordes.get("dia"),
         recorde_livre=recordes.get("livre"),
+        recorde_infinito=recordes.get("infinito"),
+        conquistou=db.scalar(
+            select(func.count()).where(MasmorraResultado.user_id == user.id, MasmorraResultado.venceu.is_(True))
+        ) > 0,
         partidas=partidas,
         partidas_livres_hoje=livres_hoje,
         brasas=prog.brasas if prog else 0,
@@ -100,6 +104,16 @@ def registrar_partida(
         dia = dados.dia
     else:
         dia = hoje
+    if dados.modo == "infinito":
+        if dados.venceu:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "O Abismo sem fundo não tem fim")
+        conquistou = db.scalar(
+            select(func.count()).where(MasmorraResultado.user_id == current_user.id, MasmorraResultado.venceu.is_(True))
+        )
+        if not conquistou:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Conquiste os 10 andares pra liberar o Abismo sem fundo")
+    elif dados.andar > ANDARES:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "A masmorra tem 10 andares")
     if dados.venceu and dados.andar != ANDARES:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Só conquista a masmorra quem chega no andar 10")
     if dados.chefes not in chefes_possiveis(dados.andar, dados.venceu):
@@ -132,7 +146,7 @@ def registrar_partida(
 
     r = resumo(db, current_user)
     xp = xp_da_partida(dados.modo, dados.andar, dados.venceu)
-    if dados.modo == "livre" and r.partidas_livres_hoje > PARTIDAS_LIVRES_COM_XP_POR_DIA:
+    if dados.modo != "dia" and r.partidas_livres_hoje > PARTIDAS_LIVRES_COM_XP_POR_DIA:
         xp = 0
     return RegistroMasmorraOut(registrado=True, xp_ganho=xp, brasas_ganhas=brasas, resumo=r)
 

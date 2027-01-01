@@ -295,6 +295,9 @@ export default function PerfilDoTreinador({ nome }: { nome: string }) {
           valor={perfil.recorde_masmorra === null ? "—" : perfil.recorde_masmorra >= 10 ? "10 de 10" : `andar ${perfil.recorde_masmorra}`}
           detalhe={perfil.recorde_masmorra === null ? "ainda não desceu na Masmorra" : "mais fundo na Masmorra"}
         />
+        {perfil.recorde_abismo !== null && (
+          <Numero valor={`andar ${perfil.recorde_abismo}`} detalhe="mais fundo no Abismo sem fundo" />
+        )}
       </div>
 
       {perfil.sequencia_dex >= 3 && (

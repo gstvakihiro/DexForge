@@ -180,6 +180,20 @@ def _dia_de(db: Session, ids: list[uuid.UUID], dia: date) -> tuple[dict[uuid.UUI
         resultado[user_id].masmorra_venceu = venceu
         resultado[user_id].masmorra_passos = passos
         momento[("masmorra", user_id)] = criado
+    # Abismo sem fundo: o recorde de todos os tempos (e quando foi feito, pra desempatar)
+    melhor = (
+        select(MasmorraResultado.user_id, func.max(MasmorraResultado.andar).label("andar"))
+        .where(MasmorraResultado.user_id.in_(ids), MasmorraResultado.modo == "infinito")
+        .group_by(MasmorraResultado.user_id)
+        .subquery()
+    )
+    for user_id, andar, criado in db.execute(
+        select(melhor.c.user_id, melhor.c.andar, func.min(MasmorraResultado.criado_em))
+        .join(MasmorraResultado, (MasmorraResultado.user_id == melhor.c.user_id) & (MasmorraResultado.andar == melhor.c.andar) & (MasmorraResultado.modo == "infinito"))
+        .group_by(melhor.c.user_id, melhor.c.andar)
+    ):
+        resultado[user_id].abismo_recorde = andar
+        momento[("abismo", user_id)] = criado
     return resultado, momento
 
 
@@ -222,7 +236,12 @@ def perfil(
     recorde_maior_menor = db.scalar(
         select(func.max(MaiorMenorRecorde.recorde)).where(MaiorMenorRecorde.user_id == user.id)
     )
-    recorde_masmorra = db.scalar(select(func.max(MasmorraResultado.andar)).where(MasmorraResultado.user_id == user.id))
+    recorde_masmorra = db.scalar(
+        select(func.max(MasmorraResultado.andar)).where(MasmorraResultado.user_id == user.id, MasmorraResultado.modo != "infinito")
+    )
+    recorde_abismo = db.scalar(
+        select(func.max(MasmorraResultado.andar)).where(MasmorraResultado.user_id == user.id, MasmorraResultado.modo == "infinito")
+    )
 
     # Time favorito: o escolhido, ou o último time mexido
     consulta_time = select(Team).options(selectinload(Team.membros)).where(Team.user_id == user.id)
@@ -256,6 +275,7 @@ def perfil(
         recorde_maior_menor=recorde_maior_menor,
         vitorias_duelo=vitorias_duelo,
         recorde_masmorra=recorde_masmorra,
+        recorde_abismo=recorde_abismo,
         time_favorito=time.nome if time else None,
         time=[MembroDoTime(pokemon_id=m.pokemon_id, pokemon_nome=m.pokemon_nome) for m in time.membros] if time else [],
         conquistas_recentes=[
@@ -310,6 +330,8 @@ def _jogou(jogo: str, h: HojeDoTreinador) -> bool:
         return h.duelo_venceu is not None
     if jogo == "masmorra":
         return h.masmorra_andar is not None
+    if jogo == "abismo":
+        return h.abismo_recorde is not None
     return h.liga_vitorias is not None
 
 
@@ -330,12 +352,15 @@ def _chave(jogo: str, user_id, h: HojeDoTreinador, momentos) -> tuple:
     if jogo == "masmorra":
         # Mais fundo primeiro; quem conquistou, na frente; depois, menos passos
         return (-(h.masmorra_andar or 0), not h.masmorra_venceu, h.masmorra_passos or 0, quando)
+    if jogo == "abismo":
+        # Recorde de todos os tempos: mais fundo primeiro; empate, quem chegou lá antes
+        return (-(h.abismo_recorde or 0), quando)
     return (-(h.liga_vitorias or 0), h.liga_rerolls or 0, quando)
 
 
 @router.get("/placar", response_model=PlacarOut)
 def placar(
-    jogo: str = Query("dex", pattern="^(dex|liga|grade|duelo|masmorra)$"),
+    jogo: str = Query("dex", pattern="^(dex|liga|grade|duelo|masmorra|abismo)$"),
     escopo: str = Query("amigos", pattern="^(amigos|todos)$"),
     current_user: User | None = Depends(get_usuario_opcional),
     db: Session = Depends(get_db),
@@ -368,6 +393,8 @@ def placar(
             jogaram = select(DueloResultado.user_id).where(DueloResultado.modo == "dia", DueloResultado.dia == hoje)
         elif jogo == "masmorra":
             jogaram = select(MasmorraResultado.user_id).where(MasmorraResultado.modo == "dia", MasmorraResultado.dia == hoje)
+        elif jogo == "abismo":
+            jogaram = select(MasmorraResultado.user_id).where(MasmorraResultado.modo == "infinito")
         else:
             jogaram = select(LigaResultado.user_id).where(LigaResultado.modo == "dia", LigaResultado.dia == hoje)
         pessoas = list(db.scalars(select(User).where(User.id.in_(jogaram), publicos)))

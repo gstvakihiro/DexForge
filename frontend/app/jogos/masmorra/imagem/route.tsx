@@ -15,10 +15,13 @@ const NOITE = "#14111c";
 export async function GET(request: Request) {
   const r = decodificarResultado(new URL(request.url).searchParams.get("r"));
   const fontes = await carregarFontes();
-  const rotulo = r?.modo === "dia" && r.dia ? `Masmorra do Dia ${diaCurto(r.dia)}` : "Masmorra · DexForge";
+  const inf = r?.modo === "infinito";
+  const rotulo = r?.modo === "dia" && r.dia ? `Masmorra do Dia ${diaCurto(r.dia)}` : inf ? "Abismo sem fundo · DexForge" : "Masmorra · DexForge";
   const titulo = r ? frase(r) : "Desça 10 andares no escuro";
   const sub = r ? `${r.passos} passos` : "Monte o time pelo caminho, evolua e enfrente os chefes.";
   const andar = r?.andar ?? 0;
+  // No Abismo, a trilha mostra o bloco de 10 andares em que a pessoa parou
+  const base = inf ? Math.floor((andar - 1) / ANDARES) * ANDARES : 0;
   const time = (r?.time ?? [92, 41, 74]).slice(0, 4);
   // O time fica numa linha só; quanto mais Pokémon, menores as caixas
   const caixa = [230, 230, 180, 124, 94][time.length];
@@ -57,8 +60,8 @@ export async function GET(request: Request) {
                       height: 30,
                       borderRadius: 7,
                       display: "flex",
-                      background: k < andar ? AMBAR : "#2a2438",
-                      borderBottom: CHEFES.includes(k + 1) ? "6px solid #ff5a6e" : "6px solid transparent",
+                      background: base + k < andar ? (inf ? "#b36bff" : AMBAR) : "#2a2438",
+                      borderBottom: (inf ? (base + k + 1) % 5 === 0 : CHEFES.includes(k + 1)) ? "6px solid #ff5a6e" : "6px solid transparent",
                     }}
                   />
                 ))}

@@ -20,6 +20,9 @@ import {
   brasasDaPartida,
   CHEFES,
   comecar,
+  descerPara,
+  ehChefe,
+  EVENTOS,
   EVO,
   ENERGIA_INICIAL,
   evoluir,
@@ -40,6 +43,7 @@ import {
   subirTime,
   tema,
   textoDeCompartilhar,
+  ultimoAndar,
   TROCAS,
   vidaMax,
   vivos,
@@ -61,8 +65,11 @@ export interface Progresso {
 }
 export interface ProgressoDaConta extends Progresso {
   doDia: { andar: number; venceu: boolean } | null;
-  recordes: { dia: number | null; livre: number | null };
+  recordes: Recordes;
+  /** Já conquistou os 10 andares alguma vez (libera o Abismo sem fundo) */
+  conquistou: boolean;
 }
+type Recordes = { dia: number | null; livre: number | null; infinito: number | null };
 export interface RegistroNaConta {
   registrado: boolean;
   xp: number;
@@ -125,15 +132,19 @@ const posicao = (id: number) => {
   const k = id - 1;
   return `calc(${-(k % 32)} * var(--s)) calc(${-Math.floor(k / 32)} * var(--s))`;
 };
-const sprite = (id: number) => `<span class="sprite" style="background-position:${posicao(id)}" aria-hidden="true"></span>`;
+const sprite = (id: number, brilhante = false) =>
+  `<span class="sprite${brilhante ? " brilho" : ""}" style="background-position:${posicao(id)}" aria-hidden="true"></span>`;
 const tipos = (p: Poke) =>
   p.tipos.map((t) => `<span class="tipo" style="background:${corDoTipo(t)};color:${corDoTextoSobreTipo(t)}">${nomeDoTipo(t)}</span>`).join(" ");
 const nomesDosTipos = (p: Poke) => p.tipos.map(nomeDoTipo).join("/");
-const pips = (andar: number, cls = "") =>
-  `<div class="pips ${cls}" aria-hidden="true">${Array.from(
-    { length: ANDARES },
-    (_, k) => `<i class="${k + 1 < andar ? "feito" : k + 1 === andar ? "agora" : ""} ${CHEFES.includes(k + 1) ? "chefe" : ""}"></i>`
-  ).join("")}</div>`;
+/** Os 10 andares (no Abismo, os 10 do bloco atual: 11 a 20, 21 a 30...) */
+const pips = (andar: number, cls = "", infinito = false) => {
+  const base = infinito ? Math.floor((andar - 1) / ANDARES) * ANDARES : 0;
+  return `<div class="pips ${cls}" aria-hidden="true">${Array.from({ length: ANDARES }, (_, k) => {
+    const n = base + k + 1;
+    return `<i class="${n < andar ? "feito" : n === andar ? "agora" : ""} ${(infinito ? n % 5 === 0 : CHEFES.includes(n)) ? "chefe" : ""}"></i>`;
+  }).join("")}</div>`;
+};
 
 const ESQUELETO = `
 <div class="barra">
@@ -196,7 +207,8 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
     return e;
   };
   let meta: Progresso = ler(CHAVE + ":meta", { brasas: 0, melhorias: [] as string[] });
-  let recordes = ler<{ dia: number | null; livre: number | null }>(CHAVE + ":recordes", { dia: null, livre: null });
+  let recordes = ler<Recordes>(CHAVE + ":recordes", { dia: null, livre: null, infinito: null });
+  let conquistou = ler<{ sim: boolean }>(CHAVE + ":conquistou", { sim: false }).sim;
   let doDia = ler<{ dia: string | null; andar: number; venceu: boolean }>(CHAVE + ":dia", { dia: null, andar: 0, venceu: false });
   let dicas = ler<Record<string, number>>(CHAVE + ":dicas", {});
   let dicaAtual: string | null = null;
@@ -210,7 +222,9 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
       .then((p) => {
         if (!vivo) return;
         meta = { brasas: p.brasas, melhorias: p.melhorias };
-        recordes = { dia: Math.max(recordes.dia ?? 0, p.recordes.dia ?? 0) || null, livre: Math.max(recordes.livre ?? 0, p.recordes.livre ?? 0) || null };
+        const maior = (a: number | null, b: number | null) => Math.max(a ?? 0, b ?? 0) || null;
+        recordes = { dia: maior(recordes.dia, p.recordes.dia), livre: maior(recordes.livre, p.recordes.livre), infinito: maior(recordes.infinito, p.recordes.infinito) };
+        conquistou = conquistou || p.conquistou;
         if (p.doDia) doDia = { dia: op.hoje, andar: p.doDia.andar, venceu: p.doDia.venceu };
         if (!e && aberto() && $("corpo").querySelector(".modos")) menu();
       })
@@ -285,7 +299,8 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
     const fl = movimento ? Math.sin(t * 7.3) * 0.05 + Math.sin(t * 12.1) * 0.03 : 0;
     let vistos = 0;
     for (const c of st.mapa) if (c.visto) vistos++;
-    const chaveLuz = `${lx.toFixed(3)}|${ly.toFixed(3)}|${vistos}|${chave}`;
+    const escuro = st.evento === "escuro";
+    const chaveLuz = `${lx.toFixed(3)}|${ly.toFixed(3)}|${vistos}|${chave}|${escuro}`;
     if (chaveLuz !== ultimaLuz) {
       ultimaLuz = chaveLuz;
       const d = luzImg.data;
@@ -300,7 +315,7 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
             continue;
           }
           const dx = (x + 0.5) / T - lx, dy = (y + 0.5) / T - ly, dist = Math.sqrt(dx * dx + dy * dy);
-          const L = 1 - Math.min(1, Math.max(0, (dist - 0.75) / 2.4)) * 0.74;
+          const L = escuro ? 1 - Math.min(1, Math.max(0, (dist - 0.35) / 0.9)) * 0.9 : 1 - Math.min(1, Math.max(0, (dist - 0.75) / 2.4)) * 0.74;
           const q = Math.min(1, Math.floor(L * 5 + b / 16) / 5);
           d[o + 3] = (1 - q) * 240;
         }
@@ -453,15 +468,18 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
     raiz.style.setProperty("--acento", t.acento);
     $("jogo").classList.remove("sem-partida");
     $("pausa").hidden = e.fim;
-    $("titulo").textContent = e.modo === "dia" ? "Masmorra do Dia" : "Partida livre";
-    $("sub").textContent = `Andar ${e.andar} de ${ANDARES} · ${t.nome}`;
-    $("status").innerHTML = `<div class="prof"><div class="prof-num"><b>${e.andar}</b><span>/${ANDARES}</span></div>${pips(e.andar)}</div>
+    const inf = e.modo === "infinito";
+    $("titulo").textContent = e.modo === "dia" ? "Masmorra do Dia" : inf ? "Abismo sem fundo" : "Partida livre";
+    $("sub").textContent = `${inf ? `Andar ${e.andar}` : `Andar ${e.andar} de ${ANDARES}`} · ${e.evento ? EVENTOS[e.evento].nome : t.nome}`;
+    $("status").innerHTML = `<div class="prof"><div class="prof-num"><b>${e.andar}</b><span>${inf ? "andar" : `/${ANDARES}`}</span></div>${pips(e.andar, "", inf)}</div>
       <div class="energia ${e.energia <= 5 ? "baixa" : ""}"><img class="pix" src="${icone("chama")}" alt=""><div><div class="en-num"><b>${e.energia}</b><span>${
         e.energia > 0 ? "energia" : "acabou: o time se cansa"
       }</span></div><span class="trilho"><i style="width:${Math.min(100, (100 * e.energia) / ENERGIA_INICIAL)}%"></i></span></div></div>`;
     const ac = alvoChefe(e);
-    $("aviso").hidden = !ac;
+    $("aviso").hidden = !ac && !e.evento;
+    $("aviso").classList.toggle("evento", !ac && !!e.evento);
     if (ac) $("aviso").innerHTML = `<span>Chefe do andar ${ac.alvo}:</span>${tipos(ac.p)}<span class="dica-aviso">leve quem tenha vantagem</span>`;
+    else if (e.evento) $("aviso").innerHTML = `<span><b>${EVENTOS[e.evento].nome}:</b> ${EVENTOS[e.evento].aviso}</span>`;
     $("hud").innerHTML = ITENS.map(
       ([k, nome, ef]) =>
         `<button class="item" data-item="${k}" ${e.itens[k] ? "" : "disabled"} aria-label="Usar ${nome}: ${ef}. Você tem ${e.itens[k]}."><img class="pix" src="${icone(k)}" alt=""><span class="nome">${nome}</span><small>${ef}</small><span class="qtd">${e.itens[k]}</span></button>`
@@ -481,8 +499,8 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
         .map((m) => {
           const max = vidaMax(m), v = m.vida / max, ev = EVO[m.id] ? Math.min(...EVO[m.id].map((o) => o[1])) : 0;
           const tag = m === frente && e.time.length > 1 ? '<span class="tag">à frente</span>' : m.vida <= 0 ? '<span class="tag ruim">caído</span>' : "";
-          return `<div class="membro ${m.vida <= 0 ? "caido" : ""}"><div class="m-foto">${sprite(m.id)}${tag}</div>
-          <div class="m-info"><b>${esc(P(m.id).nome)}</b>
+          return `<div class="membro ${m.vida <= 0 ? "caido" : ""}"><div class="m-foto">${sprite(m.id, m.brilhante)}${tag}</div>
+          <div class="m-info"><b>${m.brilhante ? '<span class="estrela" title="Brilhante">✦</span> ' : ""}${esc(P(m.id).nome)}</b>
           <span class="barra-v ${v < 0.3 ? "baixa" : ""}"><i style="width:${100 * v}%"></i></span><span class="m-nv">Nv ${m.nivel}</span><small class="m-hp" aria-label="Vida ${m.vida} de ${max}">${m.vida}/${max}</small>
           <span class="barra-v xp" title="Experiência"><i style="width:${Math.min(100, (100 * m.xp) / xpPara(m.nivel))}%"></i></span>
           ${ev ? `<small class="m-evo">Evolui no Nv ${ev}</small>` : ""}</div></div>`;
@@ -508,6 +526,11 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
       <p class="lema">Desça 10 andares no escuro. Você entra com um Pokémon e monta o time lá dentro.</p>
       <div class="modos">${botaoDia}
         <button class="modo" data-acao="livre"><b>Partida livre</b><span>Um mapa novo a cada vez, com as melhorias do Acampamento</span><small>${recordes.livre ? `Seu recorde: andar ${recordes.livre}` : "Ainda sem recorde"}</small></button>
+        ${
+          conquistou
+            ? `<button class="modo abismo" data-acao="infinito"><b>Abismo sem fundo</b><span>Os andares não acabam: um chefe a cada 5. Até onde você desce?</span><small>${recordes.infinito ? `Seu recorde: andar ${recordes.infinito}` : "Ainda sem recorde"}</small></button>`
+            : `<button class="modo abismo" disabled><b>Abismo sem fundo</b><span>Conquiste os 10 andares da masmorra para liberar</span><small>Bloqueado</small></button>`
+        }
       </div>
       <div class="linha-btn"><button class="btn" data-acao="acampamento">Acampamento · <span class="cor-ambar">${meta.brasas} brasas</span></button></div>
       <ul class="dicas">
@@ -522,7 +545,7 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
     modal(
       "Acampamento",
       `<div class="saldo"><span class="brasas"><img class="pix" src="${icone("chama")}" alt="">${meta.brasas} brasas</span></div>
-      <p class="nota">Você ganha brasas em toda partida: 2 por andar, 1 por Pokémon vencido, 8 por chefe e 20 se conquistar a masmorra. As melhorias valem na Partida livre; a Masmorra do Dia continua igual para todo mundo.</p>
+      <p class="nota">Você ganha brasas em toda partida: 2 por andar, 1 por Pokémon vencido, 8 por chefe e 20 se conquistar a masmorra. As melhorias valem na Partida livre e no Abismo; a Masmorra do Dia continua igual para todo mundo.</p>
       ${op.conta ? "" : `<p class="nota">Sem entrar, as brasas ficam só neste navegador. <a href="${op.urlEntrar}">Entre com o Google</a> para guardar na sua conta.</p>`}
       ${erro ? `<p class="nota erro">${erro}</p>` : ""}
       <div class="melhorias">${MELHORIAS.map((m) => {
@@ -554,6 +577,7 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
   let iniciais: Poke[] = [];
   function iniciarPartida(modo: Modo) {
     if (modo === "dia" && jogouHoje()) return menu();
+    if (modo === "infinito" && !conquistou) return menu();
     const semente = modo === "dia" ? sementeDoDia(op.hoje) : (Math.random() * 2 ** 31) | 0;
     const nova = novaPartida(modo, op.hoje, semente, meta.melhorias);
     e = nova.e;
@@ -716,8 +740,8 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
   }
   function perguntarDescer() {
     const e = E();
-    if (e.andar >= ANDARES) return fimDeJogo(true);
-    const prox = e.andar + 1, chefe = CHEFES.includes(prox), ac = alvoChefe(e);
+    if (e.andar >= ultimoAndar(e)) return fimDeJogo(true);
+    const prox = e.andar + 1, chefe = ehChefe(e, prox), ac = alvoChefe(e);
     modal(
       `Escada para o andar ${prox}`,
       `<p>Descer agora ou explorar mais este andar? Ao descer, você ganha 5 de energia.${chefe ? ` Um chefe${ac ? " do tipo " + nomesDosTipos(ac.p) : ""} espera lá embaixo.` : ""}</p>
@@ -726,21 +750,21 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
   }
   function descer() {
     const e = E();
-    e.andar++;
-    e.energia += 5;
-    gerarAndar(e);
+    descerPara(e, e.andar + 1);
     anim = null;
-    const chefe = CHEFES.includes(e.andar), ac = alvoChefe(e), tiposTxt = ac ? nomesDosTipos(ac.p) : "";
+    const chefe = ehChefe(e, e.andar), ac = alvoChefe(e), tiposTxt = ac ? nomesDosTipos(ac.p) : "";
+    const ev = e.evento ? EVENTOS[e.evento] : null;
     const frase = chefe ? "Um chefe guarda a escada deste andar." : ac ? `Dizem que um chefe do tipo ${tiposTxt} espera no andar ${ac.alvo}.` : "";
-    log(`Andar ${e.andar}: ${tema(e.andar).nome}.${frase ? " " + frase : ""}`);
+    log(`Andar ${e.andar}: ${ev ? ev.nome : tema(e.andar).nome}.${frase ? " " + frase : ""}${ev ? " " + ev.aviso : ""}`);
     fechar();
     salvar();
     tocar("descer");
-    faixa(`Andar ${e.andar}`, tema(e.andar).nome, chefe ? "Um chefe guarda a escada" : ac ? `Chefe do tipo ${tiposTxt} no andar ${ac.alvo}` : "");
+    faixa(`Andar ${e.andar}`, ev ? ev.nome : tema(e.andar).nome, chefe ? "Um chefe guarda a escada" : ac ? `Chefe do tipo ${tiposTxt} no andar ${ac.alvo}` : ev ? ev.aviso : "");
   }
 
   // ---------- Batalha ----------
   let luta: { x: Inimigo & { vida: number; vidaMax: number }; chefe: boolean; rapido: boolean; novo?: Mon } | null = null;
+  const nomeDoSelvagem = (x: Inimigo) => `${P(x.id).nome}${x.brilhante ? " brilhante" : ""}`;
   const L = () => {
     if (!luta) throw new Error("Masmorra: sem luta");
     return luta;
@@ -748,7 +772,8 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
   function batalhar(inimigo: Inimigo, chefe: boolean) {
     const vidaCheia = Math.floor(vidaMax(inimigo) * (chefe ? 1.8 : 1));
     luta = { x: { ...inimigo, vida: vidaCheia, vidaMax: vidaCheia }, chefe, rapido: false };
-    tocar("encontro");
+    tocar(inimigo.brilhante ? "brilhante" : "encontro");
+    if (inimigo.brilhante) log(`Um ${P(inimigo.id).nome} brilhante apareceu!`);
     escolherLutador();
   }
   function cena(x: Inimigo & { vida: number; vidaMax: number }, m: Mon | null, chefe: boolean) {
@@ -759,9 +784,9 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
       caixaMeu = `<div class="hp meu"><div class="hp-top"><b>${esc(P(m.id).nome)}</b><span>Nv ${m.nivel}</span></div><span class="barra-v ${v < 0.3 ? "baixa" : ""}" id="mm-bMeu"><i id="mm-vMeu" style="width:${100 * v}%"></i></span><small id="mm-nMeu">${m.vida}/${max}</small></div>`;
     }
     return `<div class="cena ${chefe ? "de-chefe" : ""}" id="mm-cena" style="--ceu1:${t.ceu[0]};--ceu2:${t.ceu[1]};--plat:${t.plat}">
-      <div class="hp dele"><div class="hp-top"><b>${esc(px.nome)}</b><span>Nv ${x.nivel}</span></div><div class="hp-tipos">${tipos(px)}</div><span class="barra-v ${pv < 0.3 ? "baixa" : ""}" id="mm-bDele"><i id="mm-vDele" style="width:${100 * pv}%"></i></span><small id="mm-nDele">${x.vida}/${x.vidaMax}</small></div>
-      <div class="poke dele"><span class="plat"></span>${sprite(x.id)}<span class="dano" id="mm-dDele"></span></div>
-      <div class="poke meu"><span class="plat"></span>${m ? sprite(m.id) + '<span class="dano" id="mm-dMeu"></span>' : '<span class="vazio-poke">?</span>'}</div>
+      <div class="hp dele"><div class="hp-top"><b>${x.brilhante ? '<span class="estrela">✦</span> ' : ""}${esc(px.nome)}</b><span>Nv ${x.nivel}</span></div><div class="hp-tipos">${tipos(px)}</div><span class="barra-v ${pv < 0.3 ? "baixa" : ""}" id="mm-bDele"><i id="mm-vDele" style="width:${100 * pv}%"></i></span><small id="mm-nDele">${x.vida}/${x.vidaMax}</small></div>
+      <div class="poke dele"><span class="plat"></span>${sprite(x.id, x.brilhante)}<span class="dano" id="mm-dDele"></span></div>
+      <div class="poke meu"><span class="plat"></span>${m ? sprite(m.id, m.brilhante) + '<span class="dano" id="mm-dMeu"></span>' : '<span class="vazio-poke">?</span>'}</div>
       ${caixaMeu}
       ${m && movimento ? '<span class="pular" id="mm-pular">toque para acelerar</span>' : ""}
     </div>`;
@@ -786,7 +811,7 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
       dicaLuta = '<p class="dica-luta">Dica: escolha quem tem “ataca 2×”. A vantagem de tipo dobra o dano; “sofre 2×” quer dizer que ele apanha em dobro.</p>';
     }
     modal(
-      chefe ? `Chefe do andar ${e.andar}!` : `Um ${px.nome} selvagem!`,
+      chefe ? `Chefe do andar ${e.andar}!` : x.brilhante ? `Um ${px.nome} brilhante!` : `Um ${px.nome} selvagem!`,
       `${cena(x, null, chefe)}${dicaLuta}<div class="opcoes">${opcoes}</div>
       ${chefe ? "" : `<div class="linha-btn"><button class="btn" data-acao="fugir" ${e.energia < 3 ? "disabled" : ""}>Fugir (gasta 3 de energia)</button></div>`}`
     );
@@ -798,7 +823,7 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
     const fimMeu = rodadas.length ? rodadas[rodadas.length - 1][0] : m.vida;
     const fimDele = rodadas.length ? rodadas[rodadas.length - 1][1] : x.vida;
     const px = P(x.id), pm = P(m.id), mmax = vidaMax(m);
-    modal(chefe ? `Chefe do andar ${e.andar}!` : `${px.nome} selvagem`, `${cena(x, m, chefe)}<p class="narra" id="mm-resultado">Vai, ${esc(pm.nome)}!</p><div class="linha-btn" id="mm-depois"></div>`);
+    modal(chefe ? `Chefe do andar ${e.andar}!` : x.brilhante ? `${px.nome} brilhante` : `${px.nome} selvagem`, `${cena(x, m, chefe)}<p class="narra" id="mm-resultado">Vai, ${esc(pm.nome)}!</p><div class="linha-btn" id="mm-depois"></div>`);
     lt.rapido = false;
     $("cena").addEventListener("click", () => {
       lt.rapido = true;
@@ -869,7 +894,7 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
         c.t = "vazio";
         delete c.selvagem;
         const quer = sorte(e) < 0.45;
-        resultado.textContent = quer ? `Você venceu! ${P(x.id).nome} quer entrar no seu time.` : `Você venceu! +${ganho} de XP.`;
+        resultado.textContent = quer ? `Você venceu! ${nomeDoSelvagem(x)} quer entrar no seu time.` : `Você venceu! +${ganho} de XP.`;
         botoes.innerHTML = quer
           ? `<button class="btn" data-acao="seguir">Deixar ir</button><button class="btn forte" data-acao="recrutar">Recrutar</button>`
           : `<button class="btn forte" data-acao="seguir">Seguir</button>`;
@@ -896,13 +921,14 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
   }
   function recrutar() {
     const e = E(), lt = L(), x = lt.x;
-    const novo: Mon = { id: x.id, nivel: x.nivel, xp: 0, meu: true, vida: 0 };
+    const novo: Mon = { id: x.id, nivel: x.nivel, xp: 0, meu: true, vida: 0, ...(x.brilhante ? { brilhante: true } : {}) };
     novo.vida = Math.ceil(vidaMax(novo) * 0.6);
     if (e.time.length < maxTime(e)) {
       tocar("recrutar");
       e.time.push(novo);
       e.recrutados++;
-      log(`${P(x.id).nome} entrou no time!`);
+      if (novo.brilhante) e.brilhantes = (e.brilhantes ?? 0) + 1;
+      log(`${nomeDoSelvagem(x)} entrou no time!`);
       fechar();
       salvar();
       return;
@@ -921,9 +947,10 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
   function trocarNoTime(i: number) {
     const e = E(), novo = L().novo;
     if (!novo || !e.time[i]) return;
-    log(`${P(e.time[i].id).nome} saiu e ${P(novo.id).nome} entrou.`);
+    log(`${P(e.time[i].id).nome} saiu e ${P(novo.id).nome}${novo.brilhante ? " brilhante" : ""} entrou.`);
     e.time[i] = novo;
     e.recrutados++;
+    if (novo.brilhante) e.brilhantes = (e.brilhantes ?? 0) + 1;
     tocar("recrutar");
     fechar();
     salvar();
@@ -966,6 +993,11 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
     if (e.fim) return;
     e.fim = true;
     e.venceu = venceu;
+    const inf = e.modo === "infinito";
+    if (venceu && !conquistou) {
+      conquistou = true;
+      gravar(CHAVE + ":conquistou", { sim: true });
+    }
     const anterior = recordes[e.modo] ?? 0, novoRecorde = e.andar > anterior;
     if (novoRecorde) recordes = { ...recordes, [e.modo]: e.andar };
     gravar(CHAVE + ":recordes", recordes);
@@ -987,12 +1019,12 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
       : `<div class="ganho"><span class="brasas"><img class="pix" src="${icone("chama")}" alt="">+${ganhas}</span> brasas · você tem ${meta.brasas}</div>
         <p class="nota"><a href="${op.urlEntrar}">Entre com o Google</a> para ganhar XP, entrar no placar e guardar as brasas na conta.</p>`;
     modal(
-      venceu ? "Masmorra conquistada!" : "Fim da expedição",
-      `<div class="placar-fim"><span class="pf-num">${e.andar}</span><span class="pf-de">${venceu ? "andares conquistados" : `de ${ANDARES} andares`}</span>${novoRecorde ? '<span class="selo">Novo recorde!</span>' : ""}</div>
-      ${pips(e.andar, "grandes")}
-      <p>${venceu ? "Você venceu os 10 andares e os dois chefes." : `Você chegou no andar ${e.andar} de ${ANDARES}.`}${novoRecorde ? "" : ` Seu recorde: andar ${anterior}.`}</p>
+      venceu ? "Masmorra conquistada!" : inf ? "Fim da descida" : "Fim da expedição",
+      `<div class="placar-fim"><span class="pf-num">${e.andar}</span><span class="pf-de">${venceu ? "andares conquistados" : inf ? "andares no Abismo sem fundo" : `de ${ANDARES} andares`}</span>${novoRecorde ? '<span class="selo">Novo recorde!</span>' : ""}</div>
+      ${pips(e.andar, "grandes", inf)}
+      <p>${venceu ? "Você venceu os 10 andares e os dois chefes." + (conquistou ? " O Abismo sem fundo está liberado!" : "") : inf ? `Você desceu até o andar ${e.andar} e venceu ${e.chefes} ${e.chefes === 1 ? "chefe" : "chefes"}.` : `Você chegou no andar ${e.andar} de ${ANDARES}.`}${novoRecorde ? "" : ` Seu recorde: andar ${anterior}.`}</p>
       <div class="opcoes">${e.time
-        .map((m) => `<div class="opcao" style="--cor:${corDoTipo(P(m.id).tipos[0])}"><span class="o-foto">${sprite(m.id)}</span><b>${esc(P(m.id).nome)}</b><small>Nv ${m.nivel}</small></div>`)
+        .map((m) => `<div class="opcao" style="--cor:${corDoTipo(P(m.id).tipos[0])}"><span class="o-foto">${sprite(m.id, m.brilhante)}</span><b>${m.brilhante ? '<span class="estrela">✦</span> ' : ""}${esc(P(m.id).nome)}</b><small>Nv ${m.nivel}</small></div>`)
         .join("")}</div>
       <div class="numeros"><div><b>${e.derrotados}</b><small>Pokémon vencidos</small></div><div><b>${e.recrutados}</b><small>${e.recrutados === 1 ? "recrutado" : "recrutados"}</small></div><div><b>${e.evolucoes}</b><small>${e.evolucoes === 1 ? "evolução" : "evoluções"}</small></div><div><b>${e.passos}</b><small>passos</small></div></div>
       ${conta}
@@ -1091,7 +1123,7 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
     if (d.melhoria) return void comprar(d.melhoria);
     if (d.sai) return trocarNoTime(Number(d.sai));
     const a = d.acao;
-    if (a === "dia" || a === "livre") iniciarPartida(a);
+    if (a === "dia" || a === "livre" || a === "infinito") iniciarPartida(a);
     else if (a === "menu") menu();
     else if (a === "acampamento") acampamento();
     else if (a === "compartilhar") void compartilhar(b);
@@ -1120,7 +1152,7 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
       salvar();
       escolherLutador();
     } else if (a === "fim" || a === "encerrar") fimDeJogo(false);
-    else if (a === "aposchefe") seguirCom(() => (E().andar >= ANDARES ? fimDeJogo(true) : perguntarDescer()));
+    else if (a === "aposchefe") seguirCom(() => (E().andar >= ultimoAndar(E()) ? fimDeJogo(true) : perguntarDescer()));
     else if (a === "descer") descer();
     else if (a === "pular") {
       log("Você desceu pela passagem funda.");

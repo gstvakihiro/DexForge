@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 
 export default async function PlacarPage({ searchParams }: { searchParams: Promise<{ jogo?: string }> }) {
   const { jogo } = await searchParams;
-  return <Placar jogoInicial={jogo === "liga" || jogo === "grade" || jogo === "duelo" || jogo === "masmorra" ? jogo : "dex"} />;
+  return <Placar jogoInicial={jogo === "liga" || jogo === "grade" || jogo === "duelo" || jogo === "masmorra" || jogo === "abismo" ? jogo : "dex"} />;
 }

@@ -77,7 +77,9 @@ class Estatisticas:
     masmorra_xp: int = 0
     masmorra_partidas: int = 0
     masmorra_recorde: int = 0
-    """O andar mais fundo entre todas as partidas"""
+    """O andar mais fundo na masmorra de 10 andares"""
+    masmorra_abismo: int = 0
+    """O andar mais fundo no Abismo sem fundo"""
     masmorra_vitorias: int = 0
     """Vezes que conquistou os 10 andares"""
     masmorra_melhorias: int = 0
@@ -179,7 +181,8 @@ def calcular(db: Session, user: User) -> Estatisticas:
     ).all()
     est.masmorra_xp = xp_das_masmorras(masmorras)
     est.masmorra_partidas = len(masmorras)
-    est.masmorra_recorde = max((m.andar for m in masmorras), default=0)
+    est.masmorra_recorde = max((m.andar for m in masmorras if m.modo != "infinito"), default=0)
+    est.masmorra_abismo = max((m.andar for m in masmorras if m.modo == "infinito"), default=0)
     est.masmorra_vitorias = sum(1 for m in masmorras if m.venceu)
     prog = db.get(MasmorraProgresso, user.id)
     est.masmorra_melhorias = len(prog.melhorias) if prog else 0

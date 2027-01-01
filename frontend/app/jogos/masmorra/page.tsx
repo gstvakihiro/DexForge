@@ -12,7 +12,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const codigo = codigoDaUrl((await searchParams).r);
   const r = decodificarResultado(codigo);
   const titulo = r
-    ? `${frase(r)} na ${r.modo === "dia" && r.dia ? `Masmorra do Dia ${diaCurto(r.dia)}` : "Masmorra do DexForge"}`
+    ? `${frase(r)} ${r.modo === "infinito" ? "no Abismo sem fundo" : `na ${r.modo === "dia" && r.dia ? `Masmorra do Dia ${diaCurto(r.dia)}` : "Masmorra do DexForge"}`}`
     : "Masmorra do Dia · DexForge";
   const descricao = r
     ? "Desça você também: 10 andares no escuro, com o time montado pelo caminho."

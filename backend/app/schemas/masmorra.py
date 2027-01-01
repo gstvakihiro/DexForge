@@ -5,16 +5,17 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.models.masmorra import ANDARES, CHEFES, MAX_NO_TIME
+from app.models.masmorra import ANDAR_MAXIMO_NO_ABISMO, MAX_NO_TIME
 
 
 class PartidaMasmorraIn(BaseModel):
-    modo: Literal["dia", "livre"]
+    modo: Literal["dia", "livre", "infinito"]
     dia: date | None = None
     """Obrigatório na Masmorra do Dia (hoje ou ontem); na livre, o servidor usa hoje"""
-    andar: int = Field(ge=1, le=ANDARES)
+    andar: int = Field(ge=1, le=ANDAR_MAXIMO_NO_ABISMO)
+    """Até 10; no Abismo sem fundo, sem limite"""
     venceu: bool
-    chefes: int = Field(ge=0, le=CHEFES)
+    chefes: int = Field(ge=0, le=ANDAR_MAXIMO_NO_ABISMO)
     derrotados: int = Field(ge=0, le=300)
     recrutados: int = Field(ge=0, le=300)
     evolucoes: int = Field(ge=0, le=100)
@@ -36,9 +37,12 @@ class ResumoMasmorra(BaseModel):
     """Sua partida da Masmorra do Dia de hoje (None = ainda não jogou)"""
     recorde_dia: int | None
     recorde_livre: int | None
+    recorde_infinito: int | None
+    conquistou: bool
+    """Já conquistou os 10 andares alguma vez (libera o Abismo sem fundo)"""
     partidas: int
     partidas_livres_hoje: int
-    """Partidas livres hoje: as 5 primeiras dão XP"""
+    """Partidas livres e no Abismo hoje: as 5 primeiras dão XP"""
     brasas: int
     melhorias: list[str]
 

@@ -40,7 +40,7 @@ com placar entre amigos — projeto de portfólio full stack, instalável como a
     </td>
     <td width="50%">
       <img src="docs/img/painel.webp" alt="Painel com nível, XP, progresso e conquistas" />
-      <p><b>Painel, níveis e conquistas</b> — nível de 1 a 30 com títulos, XP por fonte, progresso por geração e por tipo e 31 conquistas com aviso ao desbloquear.</p>
+      <p><b>Painel, níveis e conquistas</b> — nível de 1 a 30 com títulos, XP por fonte, progresso por geração e por tipo e 32 conquistas com aviso ao desbloquear.</p>
     </td>
   </tr>
   <tr>
@@ -135,8 +135,12 @@ Pokémon evoluem ao subir de nível (as evoluções reais, com os níveis encurt
 tipo decide as batalhas e chefes guardam a escada nos andares 5 e 10, com aviso do tipo deles
 um andar antes. Sem energia, o time se cansa a cada passo e pode desmaiar. Toda partida rende
 **brasas**, que compram melhorias permanentes no **Acampamento** (mais energia, um quarto lugar no
-time, enxergar na diagonal...). As melhorias valem só na **Partida livre**: a Masmorra do Dia sai
-da semente da data, é igual para todo mundo, vale uma partida e entra no placar. O mapa é pixel
+time, enxergar na diagonal...). As melhorias valem só na **Partida livre** e no **Abismo sem
+fundo**, o modo infinito liberado depois de conquistar os 10 andares (um chefe a cada 5 andares e
+placar de recordes): a Masmorra do Dia sai da semente da data, é igual para todo mundo, vale uma
+partida e entra no placar. De vez em quando aparece um Pokémon **brilhante** (raro e mais forte) ou
+um **andar especial** (escuro, sala do tesouro ou ninho de um tipo só). O equilíbrio é conferido por
+um teste que joga centenas de partidas com sementes fixas. O mapa é pixel
 art desenhada no código num canvas de 112×112 e ampliada sem suavizar, a luz da tocha é
 recalculada só quando você anda, e os sons são sintetizados na hora com a Web Audio API, sem
 arquivos.
@@ -253,7 +257,8 @@ A cada push, o GitHub Actions roda as duas suítes:
   perfil privado e a ordem do placar, Grade do Dia (raridade, validação e XP),
   recordes do Maior ou Menor (só sobem, e o XP vem da diferença), Duelo de stats (uma partida do
   dia, XP das 5 primeiras vitórias livres, ordem do placar), Masmorra (uma partida do dia,
-  brasas, melhorias, chefes coerentes com o andar, placar), tokens JWT e o cache.
+  brasas, melhorias, chefes coerentes com o andar, Abismo sem fundo liberado só para quem
+  conquistou, placar), tokens JWT e o cache.
   A PokéAPI é trocada por dados fixos, então os testes não dependem de internet.
 - **Frontend (Vitest):** tabela de tipos conferida com as contagens oficiais, contraste
   dos badges de tipo, formatação, as regras da Liga (sorteio, rerolls, raridade dos lendários,
@@ -263,7 +268,8 @@ A cada push, o GitHub Actions roda as duas suítes:
   (comparações, empate e desafiantes sem repetir) e do Duelo de stats (baralho, empate na
   mesa, truques, rival e partidas do dia que se repetem iguais) e da Masmorra (mapa do dia igual
   para todos, escada longe do começo, chefes nos andares certos, melhorias só na partida livre,
-  evolução por nível e brasas iguais às do servidor).
+  evolução por nível, brasas iguais às do servidor e uma simulação de centenas de partidas que
+  garante que a masmorra continua vencível, mas não fácil).
 
 ```bash
 # Backend (precisa de um PostgreSQL; ajuste o DATABASE_URL)

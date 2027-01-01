@@ -4,7 +4,8 @@ montando o time pelo caminho).
 
 - MasmorraResultado: cada partida terminada. Na Masmorra do Dia (modo 'dia') o
   mapa é o mesmo pra todo mundo e vale só a primeira partida do dia; na Partida
-  livre ('livre') o mapa é novo a cada vez.
+  livre ('livre') o mapa é novo a cada vez; no Abismo sem fundo ('infinito') os
+  andares não acabam, com um chefe a cada 5.
 - MasmorraProgresso: o que fica de uma partida pra outra, as brasas e as
   melhorias do Acampamento (que só valem na Partida livre).
 """
@@ -20,15 +21,17 @@ from app.db.database import Base
 
 ANDARES = 10
 CHEFES = 2
+"""Chefes da masmorra de 10 andares (nos andares 5 e 10)"""
+ANDAR_MAXIMO_NO_ABISMO = 999
 MAX_NO_TIME = 4
 
 
 class MasmorraResultado(Base):
     __tablename__ = "masmorra_resultados"
     __table_args__ = (
-        CheckConstraint("modo IN ('dia', 'livre')", name="ck_masmorra_modo"),
-        CheckConstraint(f"andar BETWEEN 1 AND {ANDARES}", name="ck_masmorra_andar"),
-        CheckConstraint(f"chefes BETWEEN 0 AND {CHEFES}", name="ck_masmorra_chefes"),
+        CheckConstraint("modo IN ('dia', 'livre', 'infinito')", name="ck_masmorra_modo"),
+        CheckConstraint(f"andar >= 1 AND (modo = 'infinito' OR andar <= {ANDARES})", name="ck_masmorra_andar"),
+        CheckConstraint("chefes >= 0", name="ck_masmorra_chefes"),
         Index("uq_masmorra_um_por_dia", "user_id", "dia", unique=True, postgresql_where=text("modo = 'dia'")),
     )
 
