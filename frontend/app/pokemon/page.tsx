@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import MarcadoresColecao from "@/components/marcadores-colecao";
 import PokemonCard from "@/components/pokemon-card";
 import RandomPokemonButton from "@/components/random-pokemon-button";
 import {
@@ -13,6 +14,8 @@ import {
   type Jogo,
   type PokemonSummary,
 } from "@/lib/pokemon";
+import { getColecao, type Marcacao } from "@/lib/colecao";
+import { useLogado } from "@/lib/use-logado";
 
 const PAGE_SIZE = 24;
 const MENSAGEM_ERRO = "A busca falhou. Confira sua conexão e tente de novo.";
@@ -91,6 +94,22 @@ function Pokedex() {
     };
   }, []);
   const nomeDoJogo = listaJogos.find((j) => j.slug === jogo)?.nome;
+
+  // Logado: marca nos cards quem já foi capturado (e os favoritos), sem precisar abrir a ficha
+  const logado = useLogado();
+  const [marcacoes, setMarcacoes] = useState<Map<number, Marcacao> | null>(null);
+  useEffect(() => {
+    if (!logado) return;
+    let cancelado = false;
+    getColecao("todos")
+      .then((dados) => {
+        if (!cancelado) setMarcacoes(new Map(dados.itens.map((m) => [m.pokemon_id, m])));
+      })
+      .catch(() => {});
+    return () => {
+      cancelado = true;
+    };
+  }, [logado]);
 
   // Trocar um filtro recomeça a lista do início
   function mudarFiltro(campo: "nome" | "tipo" | "geracao" | "jogo", valor: string) {
@@ -270,6 +289,11 @@ function Pokedex() {
             nome={p.nome}
             spriteUrl={p.sprite_url}
             tipos={p.tipos}
+            marcadores={
+              logado && marcacoes ? (
+                <MarcadoresColecao favorito={marcacoes.get(p.id)?.favorito} capturado={marcacoes.get(p.id)?.capturado} />
+              ) : undefined
+            }
             rotuloNumero={
               p.numero_regional
                 ? `${p.pokedex_regional} Nº ${String(p.numero_regional).padStart(3, "0")}`

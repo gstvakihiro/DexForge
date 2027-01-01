@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import MarcadoresColecao from "@/components/marcadores-colecao";
 import PokemonCard from "@/components/pokemon-card";
 import BarraSegmentada from "@/components/ui/barra-segmentada";
 import { getGoogleLoginUrl } from "@/lib/auth";
@@ -168,16 +169,7 @@ export default function ColecaoPage() {
               nome={p.pokemon_nome}
               spriteUrl={p.sprite_url}
               tipos={p.tipos}
-              marcadores={
-                <span className="flex gap-1 font-display text-xs font-semibold">
-                  {p.favorito && (
-                    <span className="rounded-full bg-casco px-2 py-0.5 text-white" title="Favorito">♥</span>
-                  )}
-                  {p.capturado && (
-                    <span className="rounded-full bg-contraste px-2 py-0.5 text-contraste-texto" title="Capturado">●</span>
-                  )}
-                </span>
-              }
+              marcadores={<MarcadoresColecao favorito={p.favorito} capturado={p.capturado} />}
             />
           ))}
         </div>
