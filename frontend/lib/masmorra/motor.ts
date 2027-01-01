@@ -16,6 +16,17 @@ import { BAYER, gerarTerreno, icone, LW, OBJ, T } from "./pixel";
 import {
   alvoChefe,
   ANDARES,
+  caminhoAte,
+  quemVe,
+  rodadaDupla,
+  tipoDeTreinador,
+  treinadorEm,
+  vencerTreinador,
+  visaoDe,
+  type Acao,
+  type Campo,
+  type Rival,
+  type Treinador,
   bonus,
   brasasDaPartida,
   CHEFES,
@@ -109,7 +120,18 @@ const TEXTOS_DICA: Record<string, [string, string]> = {
   escada: ["escada", "Achou a escada! Pise nela para descer. Antes, vale explorar o andar atrás de itens, mas de olho na energia."],
   energia: ["fruta", "A energia está acabando. Coma uma fruta ou desça a escada (+5). Sem energia, cada passo machuca o time, e ele pode desmaiar."],
   itens: ["pocao", "Seu time está machucado. Toque na poção, abaixo do mapa, para curar 40% da vida de todos."],
+  treinador: ["/masmorra/treinadores/mapa-novato.png", "Um treinador! As casas listradas de vermelho são a linha de visão dele: entre nelas e ele vem lutar. De treinador não se foge, mas vencer dá experiência e um prêmio."],
 };
+/** Sprites dos treinadores (personagens originais, arte/ do protótipo): batalha 56×96 e mapa 16×22 */
+const DIR_TREINADORES = "/masmorra/treinadores";
+const LARGURA_DO_SPRITE: Record<string, number> = { gemeas: 96, campistas: 96 };
+const LARGURA_NO_MAPA: Record<string, number> = { gemeas: 26, campistas: 26 };
+const DE_COSTAS = new Set(["gelo"]);
+function boneco(id: string, escala = 1, retrato = false) {
+  const larg = LARGURA_DO_SPRITE[id] ?? 56;
+  const img = `<img class="boneco" src="${DIR_TREINADORES}/${id}.png" alt="" width="${larg * escala}" height="${96 * escala}">`;
+  return retrato ? `<span class="retrato" style="width:${larg * escala}px;height:${44 * escala}px">${img}</span>` : img;
+}
 
 function ler<T>(chave: string, padrao: T): T {
   try {
@@ -174,6 +196,7 @@ const ESQUELETO = `
       <p><b>Lutar:</b> escolha quem luta; a vantagem de tipo conta muito. Depois de vencer, às vezes o selvagem quer entrar no time. Seus Pokémon evoluem ao subir de nível.</p>
       <p><b>Energia:</b> cada passo gasta 1. Sem energia, cada passo machuca o time, e ele pode desmaiar de cansaço. Descer a escada dá +5.</p>
       <p><b>Chefes:</b> guardam a escada nos andares 5 e 10. Se o time todo cair, a partida acaba.</p>
+      <p><b>Treinadores:</b> ficam parados olhando para um lado. Entre nas casas listradas de vermelho e ele vem lutar: três Pokémon, um por um, ou quatro em dupla. Não dá para fugir, mas vencer dá experiência e um prêmio.</p>
     </details>
   </aside>
 </div>
@@ -247,6 +270,21 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
   let anim: { de: number; para: number; t0: number } | null = null;
   let olhar = -1, foco = -1, sujo = true, ultimo = 0, ocupado = false, quadroPedido = 0;
   atlas.onload = () => (sujo = true);
+  const imagensDoMapa = new Map<string, HTMLImageElement>();
+  function imagemNoMapa(t: Treinador) {
+    const nome = `mapa-${t.tipo}${t.olha === "cima" && DE_COSTAS.has(t.tipo) ? "-costas" : ""}`;
+    let img = imagensDoMapa.get(nome);
+    if (!img) {
+      img = new Image();
+      img.onload = () => (sujo = true);
+      img.src = `${DIR_TREINADORES}/${nome}.png`;
+      imagensDoMapa.set(nome, img);
+    }
+    return img.complete && img.naturalWidth ? img : null;
+  }
+  /** Treinador andando até você, e quem acabou de te ver (o "!") */
+  let andando: { t: Treinador; de: number; t0: number; dur: number } | null = null;
+  let alerta: Treinador | null = null;
   const silhuetas = new Map<number, HTMLCanvasElement>();
   function silhueta(id: number) {
     if (silhuetas.has(id)) return silhuetas.get(id)!;
@@ -365,6 +403,68 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
       ctx.drawImage(sil, x + S / 2 - tam / 2, y + S / 2 - tam / 2 - S * 0.1, tam, tam);
       ctx.restore();
     });
+    // Treinadores: linha de visão listrada, o bonequinho e o "!" quando te vê
+    if (st === e) {
+      for (const tr of e.treinadores ?? []) {
+        if (!e.mapa[tr.pos].visto && tr !== alerta && andando?.t !== tr) continue;
+        if (!tr.vencido && andando?.t !== tr) {
+          ctx.save();
+          for (const j of visaoDe(e, tr)) {
+            if (!e.mapa[j].visto || j === e.pos) continue;
+            const x = (j % N) * S, y = Math.floor(j / N) * S;
+            ctx.beginPath();
+            ctx.rect(x, y, S, S);
+            ctx.clip();
+            ctx.fillStyle = "rgba(255,90,110,.16)";
+            ctx.fillRect(x, y, S, S);
+            ctx.strokeStyle = "rgba(255,90,110,.34)";
+            ctx.lineWidth = S * 0.07;
+            for (let k = -S; k < S * 2; k += S * 0.26) {
+              ctx.moveTo(x + k, y + S);
+              ctx.lineTo(x + k + S, y);
+            }
+            ctx.stroke();
+            ctx.restore();
+            ctx.save();
+            ctx.strokeStyle = "rgba(255,90,110,.5)";
+            ctx.lineWidth = Math.max(1, S * 0.03);
+            ctx.strokeRect(x + 1, y + 1, S - 2, S - 2);
+          }
+          ctx.restore();
+        }
+        const img = imagemNoMapa(tr);
+        if (!img) continue;
+        let [cx, cy] = centro(tr.pos);
+        if (andando?.t === tr) {
+          const k = Math.min(1, (agora - andando.t0) / andando.dur), [x0, y0] = centro(andando.de);
+          cx = x0 + (cx - x0) * k;
+          cy = y0 + (cy - y0) * k;
+          sujo = true;
+        }
+        const w = (S * (LARGURA_NO_MAPA[tr.tipo] ?? 16)) / 16, h = (S * 22) / 16, bx = cx * S - w / 2, by = cy * S + S / 2 - h - S * 0.04;
+        ctx.fillStyle = "rgba(0,0,0,.45)";
+        ctx.beginPath();
+        ctx.ellipse(cx * S, cy * S + S * 0.38, S * 0.3, S * 0.09, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.save();
+        if (tr.vencido) {
+          ctx.globalAlpha = 0.55;
+          ctx.filter = "grayscale(0.8) brightness(0.8)";
+        }
+        ctx.drawImage(img, bx, by, w, h);
+        ctx.restore();
+        if (tr === alerta) {
+          const bw = S * 0.42, bh = S * 0.5, ex = cx * S - bw / 2, ey = by - bh - S * 0.08;
+          ctx.fillStyle = "#1a1420";
+          ctx.fillRect(ex - 2, ey - 2, bw + 4, bh + 4);
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(ex, ey, bw, bh);
+          ctx.fillStyle = "#c4122f";
+          ctx.fillRect(cx * S - S * 0.05, ey + bh * 0.14, S * 0.1, bh * 0.48);
+          ctx.fillRect(cx * S - S * 0.05, ey + bh * 0.72, S * 0.1, bh * 0.14);
+        }
+      }
+    }
     // Você
     if (st === e && e.time.length && atlas.complete && atlas.naturalWidth) {
       const id = (vivos(e)[0] || e.time[0]).id, k = id - 1, cx = lx * S, cy = ly * S;
@@ -415,7 +515,7 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
     dicas = { ...dicas, [id]: 1 };
     gravar(CHAVE + ":dicas", dicas);
     const [ic, txt] = TEXTOS_DICA[id];
-    $("dica").innerHTML = `<img class="pix" src="${icone(ic)}" alt=""><div><p>${txt}</p><div class="linha"><button data-dica="ok">Entendi</button><button class="fraco" data-dica="off">Pular as dicas</button></div></div>`;
+    $("dica").innerHTML = `<img class="pix ${ic.startsWith("/") ? "retrato-dica" : ""}" src="${ic.startsWith("/") ? ic : icone(ic)}" alt=""><div><p>${txt}</p><div class="linha"><button data-dica="ok">Entendi</button><button class="fraco" data-dica="off">Pular as dicas</button></div></div>`;
     $("dica").hidden = false;
   }
   function fecharDica(off = false) {
@@ -432,6 +532,8 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
     if (e.mapa.some((c) => c.visto && c.t === "grama")) dica("grama");
     if (e.mapa.some((c) => c.visto && c.t === "escada" && !c.chefe)) dica("escada");
     if (e.energia <= 6) dica("energia");
+    const st = e;
+    if ((st.treinadores ?? []).some((t) => !t.vencido && st.mapa[t.pos].visto)) dica("treinador");
     if (e.itens.pocao && vivos(e).some((m) => m.vida / vidaMax(m) < 0.5)) dica("itens");
   }
 
@@ -631,6 +733,12 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
     const e = E();
     if (ocupado || e.fim || !vizinhos(e.pos).includes(i) || aberto() || !vivos(e).length) return;
     const de = e.pos;
+    // Na casa de um treinador não se entra: fala com ele (e a luta começa)
+    const naCasa = treinadorEm(e, i);
+    if (naCasa && !naCasa.vencido) {
+      naCasa.olha = i - de === N ? "cima" : i - de === -N ? "baixo" : i - de === 1 ? "esquerda" : "direita";
+      return avistado(naCasa);
+    }
     if (i % N < de % N) olhar = 1;
     else if (i % N > de % N) olhar = -1;
     e.pos = i;
@@ -661,6 +769,10 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
       return depoisDoPasso(desmaioDeCansaco);
     }
     const c = e.mapa[i];
+    // Entrou na linha de visão de um treinador: ele vem até você (antes da grama, da escada...)
+    const viu = quemVe(e, i);
+    const interativa = (c.t === "grama" && c.selvagem) || c.t === "escada" || c.t === "mercador" || c.t === "funda";
+    if (viu && interativa) return depoisDoPasso(() => avistado(viu));
     if (c.t === "grama" && c.selvagem) return depoisDoPasso(() => batalhar(c.selvagem!, false));
     if (c.t === "escada") return depoisDoPasso(() => (c.chefe ? batalhar(c.chefe, true) : perguntarDescer()));
     if (c.t === "mercador") return depoisDoPasso(() => abrirMercador(c));
@@ -681,7 +793,32 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
     }
     desenhar();
     salvar();
+    if (viu) return depoisDoPasso(() => avistado(viu));
     if (e.filaEvo.length) depoisDoPasso(() => seguirCom(fechar));
+  }
+  /** O treinador te viu: "!", ele anda até parar do seu lado, e começa a luta */
+  function avistado(t: Treinador) {
+    const e = E();
+    e.mapa[t.pos].visto = true;
+    alerta = t;
+    ocupado = true;
+    sujo = true;
+    tocar("avistou");
+    const caminho = caminhoAte(t, e.pos);
+    depois(() => {
+      if (caminho.length) {
+        const dur = movimento ? 170 * caminho.length : 0;
+        andando = { t, de: t.pos, t0: performance.now(), dur };
+        t.pos = caminho[caminho.length - 1];
+        e.mapa[t.pos].visto = true;
+        sujo = true;
+        salvar();
+        depois(() => {
+          andando = null;
+          comecarTreinador(t);
+        }, dur + 120);
+      } else comecarTreinador(t);
+    }, movimento ? 650 : 0);
   }
   function desmaioDeCansaco() {
     const tem = E().itens.reviver > 0;
@@ -763,7 +900,19 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
   }
 
   // ---------- Batalha ----------
-  let luta: { x: Inimigo & { vida: number; vidaMax: number }; chefe: boolean; rapido: boolean; novo?: Mon } | null = null;
+  let luta: {
+    x: Rival;
+    chefe: boolean;
+    rapido: boolean;
+    novo?: Mon;
+    /** Luta com treinador */
+    tr?: Treinador;
+    xp?: number;
+    /** Em dupla: quem está em campo, e quem você marcou pra entrar */
+    campo?: Campo | null;
+    marcados?: number[];
+    precisa?: number;
+  } | null = null;
   const nomeDoSelvagem = (x: Inimigo) => `${P(x.id).nome}${x.brilhante ? " brilhante" : ""}`;
   const L = () => {
     if (!luta) throw new Error("Masmorra: sem luta");
@@ -792,7 +941,7 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
     </div>`;
   }
   function escolherLutador() {
-    const e = E(), { x, chefe } = L(), px = P(x.id);
+    const e = E(), { x, chefe, tr } = L(), px = P(x.id);
     const opcoes = e.time
       .map((m, i) => {
         const mult = melhorEfeito(m.id, x.id), contra = melhorEfeito(x.id, m.id), max = vidaMax(m), v = m.vida / max;
@@ -811,19 +960,19 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
       dicaLuta = '<p class="dica-luta">Dica: escolha quem tem “ataca 2×”. A vantagem de tipo dobra o dano; “sofre 2×” quer dizer que ele apanha em dobro.</p>';
     }
     modal(
-      chefe ? `Chefe do andar ${e.andar}!` : x.brilhante ? `Um ${px.nome} brilhante!` : `Um ${px.nome} selvagem!`,
-      `${cena(x, null, chefe)}${dicaLuta}<div class="opcoes">${opcoes}</div>
-      ${chefe ? "" : `<div class="linha-btn"><button class="btn" data-acao="fugir" ${e.energia < 3 ? "disabled" : ""}>Fugir (gasta 3 de energia)</button></div>`}`
+      tr ? `${tipoDeTreinador(tr.tipo).nome}: ${px.nome}` : chefe ? `Chefe do andar ${e.andar}!` : x.brilhante ? `Um ${px.nome} brilhante!` : `Um ${px.nome} selvagem!`,
+      `${tr ? bandeira() : ""}${cena(x, null, chefe)}${dicaLuta}<div class="opcoes ${e.time.length === 4 ? "quatro" : ""}">${opcoes}</div>
+      ${chefe || tr ? "" : `<div class="linha-btn"><button class="btn" data-acao="fugir" ${e.energia < 3 ? "disabled" : ""}>Fugir (gasta 3 de energia)</button></div>`}`
     );
   }
   function lutar(i: number) {
-    const e = E(), m = e.time[i], lt = L(), { x, chefe } = lt;
+    const e = E(), m = e.time[i], lt = L(), { x, chefe, tr } = lt;
     if (!m || m.vida <= 0) return;
-    const rodadas = simularLuta(e, m, x, chefe);
+    const rodadas = simularLuta(e, m, x, chefe, !!tr);
     const fimMeu = rodadas.length ? rodadas[rodadas.length - 1][0] : m.vida;
     const fimDele = rodadas.length ? rodadas[rodadas.length - 1][1] : x.vida;
     const px = P(x.id), pm = P(m.id), mmax = vidaMax(m);
-    modal(chefe ? `Chefe do andar ${e.andar}!` : x.brilhante ? `${px.nome} brilhante` : `${px.nome} selvagem`, `${cena(x, m, chefe)}<p class="narra" id="mm-resultado">Vai, ${esc(pm.nome)}!</p><div class="linha-btn" id="mm-depois"></div>`);
+    modal(tr ? `${tipoDeTreinador(tr.tipo).nome}: ${px.nome}` : chefe ? `Chefe do andar ${e.andar}!` : x.brilhante ? `${px.nome} brilhante` : `${px.nome} selvagem`, `${tr ? bandeira() : ""}${cena(x, m, chefe)}<p class="narra" id="mm-resultado">Vai, ${esc(pm.nome)}!</p><div class="linha-btn" id="mm-depois"></div>`);
     lt.rapido = false;
     $("cena").addEventListener("click", () => {
       lt.rapido = true;
@@ -867,13 +1016,28 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
     depois(() => passo(0), movimento ? 450 : 0);
   }
   function terminarLuta(i: number, meu: number, dele: number) {
-    const e = E(), m = e.time[i], lt = L(), { x, chefe } = lt, c = e.mapa[e.pos];
+    const e = E(), m = e.time[i], lt = L(), { x, chefe, tr } = lt, c = e.mapa[e.pos];
     m.vida = meu;
     x.vida = dele;
     const [sDele, sMeu] = Array.from(raiz.querySelectorAll("#mm-cena .poke .sprite"));
     talvez("pular")?.remove();
     const resultado = $("resultado"), botoes = $("depois");
-    if (dele <= 0) {
+    if (tr) raiz.querySelector(".bandeira")?.replaceWith(Object.assign(document.createElement("div"), { innerHTML: bandeira() }).firstElementChild!);
+    if (dele <= 0 && tr) {
+      sDele?.classList.add("caiu");
+      e.derrotados++;
+      lt.xp = (lt.xp ?? 0) + ganharXp(e, m, x, false);
+      const prox = tr.time.find((r) => r.vida > 0);
+      if (!prox) {
+        desenhar();
+        salvar();
+        return depois(vitoriaTreinador, movimento ? 700 : 0);
+      }
+      tocar("golpe");
+      lt.x = prox;
+      resultado.textContent = `${P(x.id).nome} caiu! ${tipoDeTreinador(tr.tipo).nome} manda ${P(prox.id).nome}.`;
+      botoes.innerHTML = `<button class="btn forte" data-acao="trocar">Continuar</button>`;
+    } else if (dele <= 0) {
       sDele?.classList.add("caiu");
       tocar("vitoria");
       e.derrotados++;
@@ -919,6 +1083,228 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
     salvar();
     depois(() => botoes.querySelector("button")?.focus(), 30);
   }
+  // ---------- Treinadores ----------
+  function bandeira() {
+    const { tr, campo, x } = L(), tipo = tipoDeTreinador(tr!.tipo);
+    const emCampo = campo ? campo.dele : [tr!.time.indexOf(x)];
+    return `<div class="bandeira">${boneco(tr!.tipo, 1, true)}<div><b>${esc(tipo.nome)}</b><small>${tipo.dupla ? "Batalha em dupla" : `${tr!.time.length} Pokémon, um por um`}</small></div>
+      <span class="restam" aria-label="Pokémon do treinador: ${tr!.time.filter((r) => r.vida > 0).length} de ${tr!.time.length}">${tr!.time
+        .map((r, k) => `<i class="${r.vida <= 0 ? "fora" : emCampo.includes(k) ? "luta" : ""}"></i>`)
+        .join("")}</span></div>`;
+  }
+  const artigoENome = (t: Treinador) => {
+    const tipo = tipoDeTreinador(t.tipo);
+    return `${tipo.artigo} ${tipo.nome}`;
+  };
+  function comecarTreinador(t: Treinador) {
+    const tipo = tipoDeTreinador(t.tipo);
+    alerta = null;
+    ocupado = false;
+    sujo = true;
+    const x = t.time.find((r) => r.vida > 0) ?? t.time[0];
+    luta = { x, chefe: false, rapido: false, tr: t, xp: 0, campo: null };
+    tocar("treinador");
+    modal(
+      `${tipo.nome} quer batalhar!`,
+      `<div class="intro-treinador">${boneco(t.tipo, 2)}<span class="chips">${tipo.tipos ? tipo.tipos.map((k) => `<span class="tipo" style="background:${corDoTipo(k)};color:${corDoTextoSobreTipo(k)}">${nomeDoTipo(k)}</span>`).join(" ") : '<span class="mult">tipos variados</span>'}</span></div>
+      <p>${tipo.dupla ? `Batalha em dupla: ${t.time.length} Pokémon, dois de cada vez. Você escolhe dois do seu time.` : `${t.time.length} Pokémon, um por um.`} De treinador não se foge. Vencendo, você ganha ${tipo.forte ? "um cristal de reviver" : "uma poção"}.</p>
+      <div class="linha-btn"><button class="btn forte" data-acao="batalharTreinador">Batalhar</button></div>`
+    );
+  }
+  function vitoriaTreinador() {
+    const e = E(), lt = L(), t = lt.tr!, tipo = tipoDeTreinador(t.tipo);
+    const item = vencerTreinador(e, t);
+    tocar("vitoria");
+    log(`Você venceu ${artigoENome(t)}! Prêmio: ${item === "reviver" ? "um cristal de reviver" : "uma poção"}.`);
+    desenhar();
+    salvar();
+    modal(
+      `Você venceu ${artigoENome(t)}!`,
+      `<div class="intro-treinador">${boneco(t.tipo, 2)}</div>
+      <p>${tipo.dupla ? "Boa dupla!" : `Os ${t.time.length} Pokémon caíram.`} Seu time segue com a vida que sobrou.</p>
+      <div class="premio"><span><img class="pix" src="${icone(item)}" alt="">${item === "reviver" ? "+1 cristal de reviver" : "+1 poção"}</span><span>+${lt.xp ?? 0} de XP</span><span>+${t.time.length} Pokémon vencidos</span></div>
+      <div class="linha-btn"><button class="btn forte" data-acao="seguir">Seguir</button></div>`
+    );
+  }
+  // ---- Em dupla ----
+  function cartaoDoTime(m: Mon, extra: string, attrs: string) {
+    const max = vidaMax(m), v = m.vida / max;
+    return `<button class="opcao" ${attrs} ${m.vida <= 0 ? "disabled" : ""} style="--cor:${corDoTipo(P(m.id).tipos[0])}"><span class="o-foto">${sprite(m.id, m.brilhante)}</span><b>${esc(P(m.id).nome)}</b><small>Nv ${m.nivel} · ${m.vida}/${max}</small><span class="barra-v mini ${v < 0.3 ? "baixa" : ""}"><i style="width:${100 * v}%"></i></span><span class="chips">${m.vida <= 0 ? '<span class="mult">caído</span>' : extra}</span></button>`;
+  }
+  function chips(m: Mon, x: Inimigo) {
+    const mult = melhorEfeito(m.id, x.id), contra = melhorEfeito(x.id, m.id), nome = esc(P(x.id).nome.split(" ")[0]);
+    const a = mult >= 2 ? `<span class="mult bom">${nome}: ${mult}×</span>` : mult < 1 ? `<span class="mult ruim">${nome}: ${mult === 0 ? "0" : mult === 0.25 ? "¼" : "½"}×</span>` : `<span class="mult">${nome}: 1×</span>`;
+    return a + (contra >= 2 ? `<span class="mult ruim">sofre ${contra}×</span>` : "");
+  }
+  /** Vida mostrada na tela durante a rodada (o estado já foi resolvido, a animação vai atrás) */
+  let mostra: { meu: Map<number, number>; dele: Map<number, number>; campo: Campo } | null = null;
+  function cenaDupla() {
+    const e = E(), { tr, campo } = L(), t = tema(e.andar), c = mostra?.campo ?? campo ?? { meu: [], dele: [0, 1] };
+    const vida = (lado: "meu" | "dele", k: number) => (mostra?.[lado].get(k) ?? (lado === "meu" ? e.time[k].vida : tr!.time[k].vida));
+    const caixa = (lado: "meu" | "dele", slot: number) => {
+      const k = c[lado][slot];
+      if (k === null || k === undefined) return `<div class="hp caiu-hp"><div class="hp-top"><b>—</b></div></div>`;
+      const mon = lado === "meu" ? e.time[k] : tr!.time[k], max = lado === "meu" ? vidaMax(mon) : (mon as Rival).vidaMax, v = vida(lado, k);
+      return `<div class="hp ${v <= 0 ? "caiu-hp" : ""}" id="mm-hp-${lado}${slot}"><div class="hp-top"><b>${esc(P(mon.id).nome)}</b><span>Nv ${mon.nivel}</span></div><span class="barra-v ${v / max < 0.3 ? "baixa" : ""}"><i style="width:${(100 * v) / max}%"></i></span><small>${v}/${max}</small></div>`;
+    };
+    const poke = (lado: "meu" | "dele", slot: number) => {
+      const k = c[lado][slot], mon = k === null || k === undefined ? null : lado === "meu" ? e.time[k] : tr!.time[k];
+      const caido = mon && vida(lado, k!) <= 0;
+      return `<div class="poke ${lado} ${mon ? "" : "vazio"}" id="mm-pk-${lado}${slot}"><span class="plat"></span>${mon ? sprite(mon.id, mon.brilhante).replace('class="sprite', `class="sprite${caido ? " caiu" : ""}`) : '<span class="vazio-poke">?</span>'}<span class="dano" id="mm-dn-${lado}${slot}"></span></div>`;
+    };
+    return `<div class="cena dupla" id="mm-cena" style="--ceu1:${t.ceu[0]};--ceu2:${t.ceu[1]};--plat:${t.plat}">
+      ${caixa("dele", 0)}${caixa("dele", 1)}
+      <div class="lado-dele">${poke("dele", 0)}${poke("dele", 1)}</div>
+      <div class="lado-meu">${poke("meu", 0)}${poke("meu", 1)}</div>
+      ${caixa("meu", 0)}${caixa("meu", 1)}
+    </div>`;
+  }
+  function escolherDupla(aviso = "") {
+    const e = E(), lt = L(), tr = lt.tr!;
+    if (!lt.campo) lt.campo = { meu: [], dele: [0, 1].filter((k) => k < tr.time.length) };
+    const campo = lt.campo;
+    const emCampo = campo.meu.filter((k): k is number => k !== null && e.time[k].vida > 0);
+    const livres = e.time.map((m, k) => k).filter((k) => e.time[k].vida > 0 && !emCampo.includes(k));
+    lt.precisa = Math.min(2 - emCampo.length, livres.length);
+    lt.marcados = [];
+    mostra = null;
+    const rivais = campo.dele.filter((k): k is number => k !== null).map((k) => tr.time[k]).filter((r) => r.vida > 0);
+    modal(
+      emCampo.length ? "Quem entra no lugar?" : `${tipoDeTreinador(tr.tipo).nome}: batalha em dupla`,
+      `${bandeira()}${cenaDupla()}${aviso ? `<p class="narra">${esc(aviso)}</p>` : ""}
+      <p class="contador" id="mm-contador">${lt.precisa === 1 ? "Escolha 1 Pokémon" : "Escolha 2 Pokémon"}</p>
+      <div class="opcoes escolha-dupla ${e.time.length === 4 ? "quatro" : ""}">${e.time
+        .map((m, k) => cartaoDoTime(m, rivais.map((r) => chips(m, r)).join(""), `data-marcar="${k}" ${emCampo.includes(k) ? "disabled" : ""}`))
+        .join("")}</div>
+      <div class="linha-btn"><button class="btn forte" data-acao="confirmarDupla" id="mm-confirmar" disabled>${emCampo.length ? "Entrar" : "Lutar"}</button></div>`
+    );
+  }
+  function marcarNaDupla(k: number) {
+    const lt = L(), l = lt.marcados!, j = l.indexOf(k);
+    if (j >= 0) l.splice(j, 1);
+    else {
+      if (l.length >= lt.precisa!) l.shift();
+      l.push(k);
+    }
+    raiz.querySelectorAll<HTMLElement>("[data-marcar]").forEach((b) => b.classList.toggle("marcada", l.includes(Number(b.dataset.marcar))));
+    ($("confirmar") as HTMLButtonElement).disabled = l.length !== lt.precisa;
+    const falta = lt.precisa! - l.length;
+    $("contador").textContent = falta ? `Escolha ${falta} Pokémon` : "Pronto!";
+  }
+  function confirmarDupla() {
+    const e = E(), lt = L(), campo = lt.campo!, fila = [...lt.marcados!];
+    const ficam = campo.meu.filter((k): k is number => k !== null && e.time[k].vida > 0);
+    campo.meu = [0, 1].map((s) => {
+      const k = campo.meu[s];
+      return k !== null && k !== undefined && ficam.includes(k) ? k : (fila.shift() ?? null);
+    });
+    rodadaAnimada();
+  }
+  function rodadaAnimada() {
+    const e = E(), lt = L(), tr = lt.tr!, campo = lt.campo!;
+    // Guarda o que aparece na tela antes de resolver a rodada
+    mostra = {
+      meu: new Map(e.time.map((m, k) => [k, m.vida])),
+      dele: new Map(tr.time.map((r, k) => [k, r.vida])),
+      campo: { meu: [...campo.meu], dele: [...campo.dele] },
+    };
+    const vistos = mostra;
+    modal(`${tipoDeTreinador(tr.tipo).nome}: batalha em dupla`, `${bandeira()}${cenaDupla()}<p class="narra" id="mm-resultado">Vai, dupla!</p>${movimento ? '<p class="dica-pular">Toque na cena para acelerar</p>' : ""}<div class="linha-btn" id="mm-depois"></div>`);
+    lt.rapido = false;
+    const ouvir = () => talvez("cena")?.addEventListener("click", () => (lt.rapido = true));
+    ouvir();
+    // Nomes de antes da rodada (se alguém evoluir no meio, o nome novo aparece depois)
+    const nomesMeus = e.time.map((m) => P(m.id).nome);
+    const acoes: Acao[] = rodadaDupla(e, tr, campo);
+    lt.xp = (lt.xp ?? 0) + acoes.reduce((soma, a) => soma + (a.xp ?? 0), 0);
+    const espera = () => (!movimento || lt.rapido ? 0 : 560);
+    const monDe = (lado: "meu" | "dele", slot: number) => {
+      const k = vistos.campo[lado][slot];
+      return k === null || k === undefined ? null : { k, mon: lado === "meu" ? e.time[k] : tr.time[k] };
+    };
+    const reinicia = (el: Element | null | undefined, cls: string) => {
+      if (!el) return;
+      el.classList.remove(cls);
+      void (el as HTMLElement).offsetWidth;
+      el.classList.add(cls);
+    };
+    const passo = (n: number) => {
+      if (!vivo || !luta) return;
+      if (n >= acoes.length) return depois(fimDaRodada, espera() + 200);
+      const a = acoes[n], outro = a.lado === "meu" ? "dele" : "meu";
+      const atk = monDe(a.lado, a.slot), alvo = monDe(outro, a.alvoSlot);
+      if (!atk || !alvo) return passo(n + 1);
+      const antes = vistos[outro].get(alvo.k) ?? 0, depoisDoGolpe = Math.max(0, antes - a.dano);
+      vistos[outro].set(alvo.k, depoisDoGolpe);
+      reinicia(raiz.querySelector(`#mm-pk-${a.lado}${a.slot} .sprite`), "investe");
+      const sAlvo = raiz.querySelector(`#mm-pk-${outro}${a.alvoSlot} .sprite`);
+      reinicia(sAlvo, "atingido");
+      const f = talvez(`dn-${outro}${a.alvoSlot}`);
+      if (f) {
+        f.textContent = `-${a.dano}`;
+        f.className = "dano " + (a.mult >= 2 ? "forte" : a.mult < 1 ? "fraco" : "");
+        void f.offsetWidth;
+        f.classList.add("mostra");
+      }
+      if (a.mult >= 2) reinicia(talvez("cena"), "treme");
+      if (!lt.rapido || n % 3 === 0) tocar(a.mult >= 2 ? "forte" : "golpe");
+      const cx = talvez(`hp-${outro}${a.alvoSlot}`), max = outro === "meu" ? vidaMax(alvo.mon) : (alvo.mon as Rival).vidaMax;
+      if (cx) {
+        cx.querySelector("i")!.setAttribute("style", `width:${(100 * depoisDoGolpe) / max}%`);
+        cx.querySelector(".barra-v")!.classList.toggle("baixa", depoisDoGolpe / max < 0.3);
+        cx.querySelector("small")!.textContent = `${depoisDoGolpe}/${max}`;
+      }
+      const nome = (lado: "meu" | "dele", x: { k: number; mon: { id: number } }) => (lado === "meu" ? nomesMeus[x.k] : P(x.mon.id).nome);
+      const nA = nome(a.lado, atk), nB = nome(outro, alvo);
+      let texto = a.mult >= 2 ? `${nA} acertou ${nB} em cheio: super efetivo!` : a.mult < 1 ? `${nA} atacou ${nB}, mas não foi muito efetivo.` : `${nA} atacou ${nB}.`;
+      if (a.caiu) {
+        sAlvo?.classList.add("caiu");
+        cx?.classList.add("caiu-hp");
+        texto += ` ${nB} caiu!`;
+        if (outro === "dele" && a.entra !== undefined) {
+          texto += ` ${tipoDeTreinador(tr.tipo).nome} manda ${P(tr.time[a.entra].id).nome}.`;
+          const entra = a.entra;
+          depois(() => {
+            vistos.campo.dele[a.alvoSlot] = entra;
+            const c = talvez("cena");
+            if (c) {
+              c.outerHTML = cenaDupla();
+              ouvir();
+            }
+          }, espera() + 100);
+        }
+        if (outro === "dele") raiz.querySelector(".bandeira")?.replaceWith(Object.assign(document.createElement("div"), { innerHTML: bandeira() }).firstElementChild!);
+      }
+      $("resultado").textContent = texto;
+      depois(() => passo(n + 1), espera() + (a.caiu && movimento && !lt.rapido ? 350 : 0));
+    };
+    depois(() => passo(0), movimento ? 450 : 0);
+  }
+  function fimDaRodada() {
+    const e = E(), lt = L(), tr = lt.tr!, campo = lt.campo!;
+    mostra = null;
+    desenhar();
+    salvar();
+    if (!tr.time.some((r) => r.vida > 0)) return vitoriaTreinador();
+    if (!vivos(e).length) {
+      const botoes = $("depois");
+      tocar("cai");
+      if (e.itens.reviver) {
+        $("resultado").textContent = "Sua dupla não aguentou… mas você tem um cristal de reviver.";
+        botoes.innerHTML = `<button class="btn" data-acao="fim">Desistir</button><button class="btn forte" data-acao="reviverAgora">Usar o cristal</button>`;
+      } else {
+        $("resultado").textContent = "Sua dupla não aguentou…";
+        botoes.innerHTML = `<button class="btn forte" data-acao="fim">Ver resultado</button>`;
+      }
+      return depois(() => botoes.querySelector("button")?.focus(), 30);
+    }
+    const caidos = campo.meu.filter((k) => k !== null && e.time[k].vida <= 0).length;
+    const reservas = e.time.filter((m, k) => m.vida > 0 && !campo.meu.includes(k)).length;
+    campo.meu = campo.meu.map((k) => (k !== null && e.time[k].vida <= 0 ? null : k));
+    if (caidos && reservas) return escolherDupla("Um da sua dupla caiu. Quem entra?");
+    rodadaAnimada();
+  }
+
   function recrutar() {
     const e = E(), lt = L(), x = lt.x;
     const novo: Mon = { id: x.id, nivel: x.nivel, xp: 0, meu: true, vida: 0, ...(x.brilhante ? { brilhante: true } : {}) };
@@ -1122,6 +1508,7 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
     if (d.troca) return trocar(d.troca);
     if (d.melhoria) return void comprar(d.melhoria);
     if (d.sai) return trocarNoTime(Number(d.sai));
+    if (d.marcar) return marcarNaDupla(Number(d.marcar));
     const a = d.acao;
     if (a === "dia" || a === "livre" || a === "infinito") iniciarPartida(a);
     else if (a === "menu") menu();
@@ -1137,6 +1524,11 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
     else if (a === "recrutar") seguirCom(recrutar);
     else if (a === "evoOk") (depoisEvo ?? fechar)();
     else if (a === "trocar") escolherLutador();
+    else if (a === "batalharTreinador") {
+      if (tipoDeTreinador(L().tr!.tipo).dupla) escolherDupla();
+      else escolherLutador();
+    }
+    else if (a === "confirmarDupla") confirmarDupla();
     else if (a === "reviverCansaco") {
       e.itens.reviver--;
       reviverTodos();
@@ -1150,7 +1542,10 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
       log("Cristal de reviver: o time voltou com metade da vida.");
       desenhar();
       salvar();
-      escolherLutador();
+      if (luta?.campo) {
+        luta.campo.meu = [];
+        escolherDupla();
+      } else escolherLutador();
     } else if (a === "fim" || a === "encerrar") fimDeJogo(false);
     else if (a === "aposchefe") seguirCom(() => (E().andar >= ultimoAndar(E()) ? fimDeJogo(true) : perguntarDescer()));
     else if (a === "descer") descer();

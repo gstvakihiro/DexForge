@@ -18,6 +18,15 @@ import {
   textoDeCompartilhar,
   vidaMax,
   vizinhos,
+  caminhoAte,
+  descerPara,
+  quemVe,
+  rodadaDupla,
+  tipoDeTreinador,
+  TREINADORES,
+  vencerTreinador,
+  visaoDe,
+  type Treinador,
 } from "./regras";
 
 const partida = (modo: "dia" | "livre" = "dia", melhorias: string[] = []) => novaPartida(modo, "2026-12-31", sementeDoDia("2026-12-31"), melhorias);
@@ -121,5 +130,71 @@ describe("Masmorra", () => {
     expect(decodificarResultado("l.7.1.10.6")).toBeNull(); // venceu sem chegar no 10
     expect(decodificarResultado("l.3.0.10.0")).toBeNull();
     expect(decodificarResultado("l.3.0.10.1-2-3-4-5")).toBeNull();
+  });
+
+  it("treinadores: um por andar, longe do começo, sem enxergar o começo", () => {
+    const { e, iniciais } = partida("livre");
+    comecar(e, iniciais[0].id);
+    expect(e.treinadores).toHaveLength(1);
+    expect(e.treinadores![0].tipo).toBe("novato");
+    expect(e.treinadores![0].time).toHaveLength(2);
+    for (let andar = 2; andar <= 10; andar++) {
+      descerPara(e, andar);
+      const lista = e.treinadores ?? [];
+      if (e.evento === "escuro") expect(lista).toHaveLength(0);
+      for (const t of lista) {
+        const tipo = tipoDeTreinador(t.tipo);
+        expect(e.mapa[t.pos].t).toBe("vazio");
+        expect(distancia(t.pos, e.pos)).toBeGreaterThanOrEqual(3);
+        expect(visaoDe(e, t)).not.toContain(e.pos);
+        expect(t.time).toHaveLength(tipo.dupla ? 4 : 3);
+        void iniciais;
+        expect(new Set(t.time.map((x) => x.id)).size).toBe(t.time.length);
+        if (tipo.tipos) for (const x of t.time) expect(P(x.id).tipos.some((k) => tipo.tipos!.includes(k))).toBe(true);
+        if (tipo.dupla) expect(andar).toBeGreaterThanOrEqual(3);
+        if (t.olha === "cima") expect(tipo.costas).toBe(true);
+      }
+    }
+  });
+
+  it("linha de visão: o treinador vem até o seu lado", () => {
+    const t: Treinador = { tipo: "novato", pos: 10, olha: "baixo", time: [], vencido: false };
+    const e = { treinadores: [t] };
+    expect(visaoDe(e, t)).toEqual([10 + N, 10 + 2 * N]);
+    expect(quemVe(e, 10 + 2 * N)).toBe(t);
+    expect(caminhoAte(t, 10 + 2 * N)).toEqual([10 + N]);
+    expect(caminhoAte(t, 10 + N)).toEqual([]);
+    t.vencido = true;
+    expect(quemVe(e, 10 + N)).toBeUndefined();
+    // Outro treinador na frente corta a visão
+    const outro: Treinador = { tipo: "gelo", pos: 10 + N, olha: "cima", time: [], vencido: false };
+    t.vencido = false;
+    expect(visaoDe({ treinadores: [t, outro] }, t)).toEqual([]);
+    expect(TREINADORES.filter((x) => x.forte).map((x) => x.id)).toEqual(["dragoes"]);
+  });
+
+  it("luta em dupla: o treinador troca quem cai e o prêmio entra nos itens", () => {
+    const { e, iniciais } = partida("livre");
+    comecar(e, iniciais[0].id);
+    const m2 = { id: 6, nivel: 40, xp: 0, vida: 0, meu: true };
+    m2.vida = vidaMax(m2);
+    e.time = [{ ...e.time[0], nivel: 40, vida: vidaMax({ id: e.time[0].id, nivel: 40 }) }, m2];
+    const t: Treinador = {
+      tipo: "gemeas", pos: 0, olha: "baixo", vencido: false,
+      time: [10, 13, 16, 19].map((id) => ({ id, nivel: 3, vida: vidaMax({ id, nivel: 3 }), vidaMax: vidaMax({ id, nivel: 3 }) })),
+    };
+    const campo = { meu: [0, 1], dele: [0, 1] };
+    let rodadas = 0;
+    while (t.time.some((x) => x.vida > 0) && rodadas++ < 20) {
+      const acoes = rodadaDupla(e, t, campo);
+      for (const a of acoes.filter((a) => a.caiu && a.lado === "meu")) expect(a.entra === undefined || a.entra >= 2).toBe(true);
+    }
+    expect(t.time.every((x) => x.vida <= 0)).toBe(true);
+    expect(e.derrotados).toBe(4);
+    const antes = e.itens.pocao;
+    expect(vencerTreinador(e, t)).toBe("pocao");
+    expect(e.itens.pocao).toBe(antes + 1);
+    expect(t.vencido).toBe(true);
+    expect(e.vencidos).toBe(1);
   });
 });

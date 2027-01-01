@@ -139,7 +139,13 @@ time, enxergar na diagonal...). As melhorias valem só na **Partida livre** e no
 fundo**, o modo infinito liberado depois de conquistar os 10 andares (um chefe a cada 5 andares e
 placar de recordes): a Masmorra do Dia sai da semente da data, é igual para todo mundo, vale uma
 partida e entra no placar. De vez em quando aparece um Pokémon **brilhante** (raro e mais forte) ou
-um **andar especial** (escuro, sala do tesouro ou ninho de um tipo só). O equilíbrio é conferido por
+um **andar especial** (escuro, sala do tesouro ou ninho de um tipo só). Em cada andar ficam
+**treinadores** que combinam com o lugar (Montanhista nas cavernas, Treinadora de Gelo na gruta de
+cristal, Médium nas ruínas, Domadora de Dragões no abismo): parados, olhando para um lado, eles
+enxergam duas casas à frente; entre na linha de visão e o treinador vem até você. São três
+Pokémon um por um, ou quatro numa **batalha em dupla** (Gêmeas e Campistas), sem fuga, com uma
+poção ou um cristal de prêmio. Os treinadores são personagens originais em pixel art, com um
+bonequinho no mapa e um sprite de batalha de corpo inteiro. O equilíbrio é conferido por
 um teste que joga centenas de partidas com sementes fixas. O mapa é pixel
 art desenhada no código num canvas de 112×112 e ampliada sem suavizar, a luz da tocha é
 recalculada só quando você anda, e os sons são sintetizados na hora com a Web Audio API, sem
@@ -268,7 +274,8 @@ A cada push, o GitHub Actions roda as duas suítes:
   (comparações, empate e desafiantes sem repetir) e do Duelo de stats (baralho, empate na
   mesa, truques, rival e partidas do dia que se repetem iguais) e da Masmorra (mapa do dia igual
   para todos, escada longe do começo, chefes nos andares certos, melhorias só na partida livre,
-  evolução por nível, brasas iguais às do servidor e uma simulação de centenas de partidas que
+  evolução por nível, brasas iguais às do servidor, treinadores longe do começo e do tipo
+  certo, a luta em dupla e uma simulação de centenas de partidas que
   garante que a masmorra continua vencível, mas não fácil).
 
 ```bash

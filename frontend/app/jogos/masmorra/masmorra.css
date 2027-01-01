@@ -271,3 +271,33 @@
 .masmorra .modo:disabled{opacity:.55;cursor:default;transform:none}
 .masmorra .aviso.evento{background:#1c1530;border-color:#b36bff55;color:#e6d7ff}
 .masmorra .aviso.evento span{font-weight:500;color:#d9c8f5}.masmorra .aviso.evento b{color:#fff}
+/* Treinadores */
+.masmorra .boneco{image-rendering:pixelated;flex:none;display:block}
+.masmorra .retrato{display:block;flex:none;overflow:hidden;border-bottom:1px solid #ffffff1f}
+.masmorra .dica img.retrato-dica{width:22px;height:30px;margin-top:0}
+.masmorra .bandeira{display:flex;align-items:center;gap:12px;background:#0d0b14;border:1px solid #ffffff1f;border-radius:14px;padding:8px 12px}
+.masmorra .bandeira b{display:block;font-size:15px}
+.masmorra .bandeira small{color:var(--suave);font-size:12px}
+.masmorra .restam{display:flex;gap:4px;margin-left:auto}
+.masmorra .restam i{width:12px;height:12px;border-radius:50%;background:var(--ambar);box-shadow:inset 0 -2px 0 #0004}
+.masmorra .restam i.fora{background:#3a3447}
+.masmorra .restam i.luta{outline:2px solid #fff;outline-offset:1px}
+.masmorra .intro-treinador{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px;border-radius:16px;background:radial-gradient(circle at 50% 40%,#ffffff14,transparent 60%),linear-gradient(#2a2340,#130f1c)}
+.masmorra .intro-treinador .boneco{animation:mm-entraT .5s ease-out;filter:drop-shadow(0 6px 0 #0006)}
+@keyframes mm-entraT{from{translate:60px 0;opacity:0}}
+.masmorra .premio{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.masmorra .premio span{display:flex;align-items:center;gap:6px;background:var(--painel2);border-radius:99px;padding:4px 12px;font-weight:700;font-size:14px}
+.masmorra .premio img{width:20px;height:20px}
+.masmorra .cena.dupla{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto auto;min-height:330px;gap:4px 8px;background:radial-gradient(ellipse 80% 40% at 50% 0,#ffffff12,transparent),linear-gradient(180deg,var(--ceu1),var(--ceu2) 48%,color-mix(in srgb,var(--plat) 40%,#000) 48%,color-mix(in srgb,var(--plat) 18%,#000))}
+.masmorra .cena.dupla .hp{padding:5px 8px;grid-area:auto}
+.masmorra .cena.dupla .hp-top b{font-size:13px}
+.masmorra .cena.dupla .hp small{font-size:10.5px}
+.masmorra .cena.dupla .lado-dele{grid-column:1/-1;display:flex;justify-content:flex-end;padding-right:4%}
+.masmorra .cena.dupla .lado-meu{grid-column:1/-1;display:flex;justify-content:flex-start;padding-left:4%}
+.masmorra .cena.dupla .poke{height:100px;width:44%;grid-area:auto}
+.masmorra .cena.dupla .poke .sprite{--s:clamp(78px,21vw,104px)}
+.masmorra .cena.dupla .poke.vazio{opacity:.25}
+.masmorra .hp.caiu-hp{opacity:.45}
+.masmorra .escolha-dupla .opcao.marcada{border-color:var(--ambar);box-shadow:0 0 0 2px var(--ambar) inset}
+.masmorra .contador{font-weight:700;color:var(--tinta)!important;margin:0}
+.masmorra .dica-pular{font-size:12px!important;color:var(--suave)!important;margin:0}

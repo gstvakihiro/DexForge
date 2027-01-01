@@ -104,6 +104,10 @@ export interface Estado {
   evento?: Evento | null;
   /** Brilhantes que entraram no time */
   brilhantes?: number;
+  /** Treinadores do andar (partidas salvas antes deles não têm) */
+  treinadores?: Treinador[];
+  /** Treinadores vencidos na partida */
+  vencidos?: number;
 }
 
 // ---------- Sorteio ----------
@@ -178,11 +182,12 @@ const ataque = (p: Poke) => Math.max(p.stats[1], p.stats[3]);
 const defesa = (p: Poke) => (p.stats[2] + p.stats[4]) / 2;
 /** O melhor multiplicador de tipo que o atacante tem contra o defensor */
 export const melhorEfeito = (atk: number, def: number) => Math.max(...P(atk).tipos.map((t) => efetividade(t, P(def).tipos)));
-export function golpe(e: Pick<Estado, "r">, a: Inimigo & { meu?: boolean }, b: Inimigo, chefe: boolean): number {
+export function golpe(e: Pick<Estado, "r">, a: Inimigo & { meu?: boolean }, b: Inimigo, chefe: boolean, treinador = false): number {
   const pa = P(a.id), pb = P(b.id), mult = melhorEfeito(a.id, b.id);
   const base = ((2 * a.nivel) / 5 + 2) * 55 * (ataque(pa) / defesa(pb)) / 50 + 2;
-  // Seu time bate mais forte que os selvagens (você é o herói); chefes compensam
-  const lado = a.meu ? 1.2 : chefe ? 1.1 : 0.85;
+  // Seu time bate mais forte que os selvagens (você é o herói); chefes compensam,
+  // e os Pokémon de treinador ficam no meio (são treinados, mas não são chefes)
+  const lado = a.meu ? 1.2 : chefe ? 1.1 : treinador ? 1 : 0.85;
   return Math.max(1, Math.round(base * mult * (0.85 + sorte(e) * 0.15) * lado));
 }
 export const xpPara = (n: number) => 4 + n * 3;
@@ -325,6 +330,7 @@ export function gerarAndar(e: Estado) {
   }
   e.mapa = casas;
   e.pos = inicio;
+  e.treinadores = gerarTreinadores(e, inicio, escada);
   revelar(e);
 }
 
@@ -397,7 +403,7 @@ export const TROCAS: Record<string, Troca> = {
 };
 
 /** Simula uma luta inteira. Cada rodada: [sua vida, vida dele, quem bateu]. */
-export function simularLuta(e: Estado, m: Mon, x: Inimigo & { vida: number }, chefe: boolean): [number, number, "eu" | "ele"][] {
+export function simularLuta(e: Estado, m: Mon, x: Inimigo & { vida: number }, chefe: boolean, treinador = false): [number, number, "eu" | "ele"][] {
   const rodadas: [number, number, "eu" | "ele"][] = [];
   let meu = m.vida, dele = x.vida;
   const euPrimeiro = P(m.id).stats[5] >= P(x.id).stats[5];
@@ -405,9 +411,9 @@ export function simularLuta(e: Estado, m: Mon, x: Inimigo & { vida: number }, ch
     if (euPrimeiro) {
       dele -= golpe(e, m, x, false); rodadas.push([meu, Math.max(0, dele), "eu"]);
       if (dele <= 0) break;
-      meu -= golpe(e, x, m, chefe); rodadas.push([Math.max(0, meu), dele, "ele"]);
+      meu -= golpe(e, x, m, chefe, treinador); rodadas.push([Math.max(0, meu), dele, "ele"]);
     } else {
-      meu -= golpe(e, x, m, chefe); rodadas.push([Math.max(0, meu), dele, "ele"]);
+      meu -= golpe(e, x, m, chefe, treinador); rodadas.push([Math.max(0, meu), dele, "ele"]);
       if (meu <= 0) break;
       dele -= golpe(e, m, x, false); rodadas.push([meu, Math.max(0, dele), "eu"]);
     }
@@ -422,6 +428,205 @@ export function alvoChefe(e: Estado): { alvo: number; p: Poke } | null {
   if (e.andar === alvo && !e.mapa.some((c) => c.chefe)) return null;
   const id = e.chefesPrevistos?.[alvo] || e.mapa.find((c) => c.chefe)?.chefe?.id;
   return id ? { alvo, p: P(id) } : null;
+}
+
+// ---------- Treinadores ----------
+
+export type Direcao = "cima" | "baixo" | "esquerda" | "direita";
+export const PASSO: Record<Direcao, [number, number]> = { cima: [0, -1], baixo: [0, 1], esquerda: [-1, 0], direita: [1, 0] };
+export interface TipoDeTreinador {
+  id: string;
+  nome: string;
+  /** "o Montanhista", "a Médium", "as Gêmeas" */
+  artigo: "o" | "a" | "as";
+  tipos: string[] | null;
+  /** Em dupla: 4 Pokémon, dois de cada vez */
+  dupla?: boolean;
+  /** Um nível acima e prêmio melhor */
+  forte?: boolean;
+  /** Em que temas aparece (índices de TEMAS) */
+  temas: number[];
+  /** Tem desenho de costas (só quem tem fica olhando para cima) */
+  costas?: boolean;
+}
+export const TREINADORES: TipoDeTreinador[] = [
+  { id: "novato", nome: "Treinador novato", artigo: "o", tipos: null, temas: [0] },
+  { id: "montanhista", nome: "Montanhista", artigo: "o", tipos: ["rock", "ground"], temas: [0, 2] },
+  { id: "campistas", nome: "Dupla de Campistas", artigo: "a", tipos: ["grass", "bug"], dupla: true, temas: [0, 2] },
+  { id: "gemeas", nome: "Gêmeas", artigo: "as", tipos: null, dupla: true, temas: [0, 1] },
+  { id: "gelo", nome: "Treinadora de Gelo", artigo: "a", tipos: ["ice"], temas: [1], costas: true },
+  { id: "nadador", nome: "Nadador", artigo: "o", tipos: ["water"], temas: [1] },
+  { id: "cientista", nome: "Cientista", artigo: "o", tipos: ["electric", "steel"], temas: [2, 3] },
+  { id: "medium", nome: "Médium", artigo: "a", tipos: ["ghost", "psychic"], temas: [2, 3] },
+  { id: "dragoes", nome: "Domadora de Dragões", artigo: "a", tipos: ["dragon"], forte: true, temas: [3] },
+];
+export const tipoDeTreinador = (id: string) => TREINADORES.find((t) => t.id === id) ?? TREINADORES[0];
+export type Rival = Inimigo & { vida: number; vidaMax: number };
+export interface Treinador {
+  tipo: string;
+  pos: number;
+  olha: Direcao;
+  time: Rival[];
+  vencido: boolean;
+}
+/** Alcance da visão, em casas */
+export const VISAO = 2;
+
+const linhaDe = (pos: number, olha: Direcao, n: number): number[] => {
+  const [dc, dl] = PASSO[olha], out: number[] = [];
+  let c = pos % N, l = Math.floor(pos / N);
+  for (let k = 0; k < n; k++) {
+    c += dc;
+    l += dl;
+    if (c < 0 || c >= N || l < 0 || l >= N) break;
+    out.push(l * N + c);
+  }
+  return out;
+};
+/** As casas que o treinador vê: em linha reta, até outro treinador ou a borda */
+export function visaoDe(e: Pick<Estado, "treinadores">, t: Treinador): number[] {
+  const out: number[] = [];
+  for (const j of linhaDe(t.pos, t.olha, VISAO)) {
+    if ((e.treinadores ?? []).some((o) => o !== t && o.pos === j)) break;
+    out.push(j);
+  }
+  return out;
+}
+export const treinadorEm = (e: Pick<Estado, "treinadores">, pos: number) => (e.treinadores ?? []).find((t) => t.pos === pos);
+/** Quem ainda não foi vencido e vê esta casa */
+export const quemVe = (e: Pick<Estado, "treinadores">, pos: number) =>
+  (e.treinadores ?? []).find((t) => !t.vencido && visaoDe(e, t).includes(pos));
+/** O caminho que o treinador faz até parar do seu lado */
+export function caminhoAte(t: Treinador, pos: number): number[] {
+  const linha = linhaDe(t.pos, t.olha, VISAO), k = linha.indexOf(pos);
+  return k > 0 ? linha.slice(0, k) : [];
+}
+/** Quantos treinadores por andar: 1 até o andar 5, às vezes 2 daí pra frente; nenhum no andar escuro */
+export function quantosTreinadores(e: Pick<Estado, "r" | "evento">, andar: number): number {
+  if (e.evento === "escuro") return 0;
+  return ((andar - 1) % ANDARES) + 1 >= 6 || andar > ANDARES ? (sorte(e) < 0.5 ? 2 : 1) : 1;
+}
+export function timeDoTreinador(e: Pick<Estado, "r">, tipo: TipoDeTreinador, andar: number): Rival[] {
+  // No andar 1 você só tem o parceiro: o primeiro treinador leva só 2 Pokémon
+  const qtd = tipo.dupla ? 4 : andar === 1 ? 2 : 3, doTipo = (p: Poke) => !tipo.tipos || p.tipos.some((t) => tipo.tipos!.includes(t));
+  let pool = poolDoAndar(andar).filter(doTipo);
+  if (pool.length < qtd + 2) {
+    // Poucos desse tipo na faixa do andar: abre um pouco a faixa
+    const teto = Math.max(...poolDoAndar(andar).map(total)) + 60;
+    pool = COMUNS.filter((p) => doTipo(p) && total(p) <= teto && total(p) >= Math.min(300, teto - 260));
+  }
+  if (pool.length < qtd) pool = COMUNS.filter(doTipo);
+  const lista: Poke[] = [];
+  while (lista.length < qtd) {
+    const p = umDe(e, pool);
+    if (!lista.includes(p)) lista.push(p);
+  }
+  return lista.map((p) => {
+    const nivel = Math.max(2, nivelDoAndar(andar) + inteiro(e, -2, -1) + (tipo.forte ? 1 : 0) - (tipo.dupla ? 1 : 0) - (andar <= 2 ? 1 : 0));
+    const vm = vidaMax({ id: p.id, nivel });
+    return { id: p.id, nivel, vida: vm, vidaMax: vm };
+  });
+}
+/** Põe os treinadores do andar em casas vazias, longe de onde você começa e sem enxergar o começo */
+export function gerarTreinadores(e: Estado, inicio: number, escada: number): Treinador[] {
+  const qtd = quantosTreinadores(e, e.andar), out: Treinador[] = [];
+  const temaAqui = TEMAS.indexOf(tema(e.andar));
+  const doTema = TREINADORES.filter((t) => t.temas.includes(temaAqui) && (!t.dupla || e.andar >= 3));
+  for (let n = 0; n < qtd; n++) {
+    const tipo = e.andar === 1 ? TREINADORES[0] : umDe(e, doTema.filter((t) => !out.some((o) => o.tipo === t.id)));
+    if (!tipo) break;
+    const lugares: [number, Direcao][] = [];
+    e.mapa.forEach((c, i) => {
+      if (c.t !== "vazio" || i === inicio || i === escada || distancia(i, inicio) < 3 || out.some((o) => o.pos === i || distancia(o.pos, i) < 2)) return;
+      for (const d of (tipo.costas ? ["baixo", "cima", "esquerda", "direita"] : ["baixo", "esquerda", "direita"]) as Direcao[]) {
+        const v = linhaDe(i, d, VISAO);
+        if (v.length === VISAO && !v.includes(inicio) && !v.includes(escada) && !out.some((o) => v.includes(o.pos))) lugares.push([i, d]);
+      }
+    });
+    if (!lugares.length) break;
+    const [pos, olha] = umDe(e, lugares);
+    out.push({ tipo: tipo.id, pos, olha, time: timeDoTreinador(e, tipo, e.andar), vencido: false });
+  }
+  return out;
+}
+/** Prêmio por vencer um treinador (além da experiência de cada Pokémon) */
+export const premioDoTreinador = (t: Treinador): Item => (tipoDeTreinador(t.tipo).forte ? "reviver" : "pocao");
+export function vencerTreinador(e: Estado, t: Treinador): Item {
+  t.vencido = true;
+  e.vencidos = (e.vencidos ?? 0) + 1;
+  const item = premioDoTreinador(t);
+  e.itens[item]++;
+  return item;
+}
+
+// ---- Luta em dupla ----
+/** Quem está em campo: índices no seu time e no time do treinador (null = vaga vazia) */
+export interface Campo {
+  meu: (number | null)[];
+  dele: (number | null)[];
+}
+export interface Acao {
+  lado: "meu" | "dele";
+  slot: number;
+  alvoSlot: number;
+  dano: number;
+  mult: number;
+  caiu: boolean;
+  /** O treinador mandou este Pokémon (índice no time dele) pro lugar de quem caiu */
+  entra?: number;
+  /** Experiência que o seu Pokémon ganhou ao derrubar o rival */
+  xp?: number;
+}
+/** Alvo: quem leva mais dano pelo tipo; no empate, quem está com menos vida */
+function alvoDe(atk: Inimigo, opcoes: { mon: Inimigo & { vida: number }; max: number; slot: number }[]) {
+  return opcoes.reduce((a, b) => {
+    const ma = melhorEfeito(atk.id, a.mon.id), mb = melhorEfeito(atk.id, b.mon.id);
+    if (mb !== ma) return mb > ma ? b : a;
+    return b.mon.vida / b.max < a.mon.vida / a.max ? b : a;
+  });
+}
+/**
+ * Uma rodada em dupla: todos em campo atacam uma vez, do mais rápido pro mais
+ * lento. Quem do treinador cai é trocado na hora pelo próximo; quem do seu time
+ * cai deixa a vaga vazia (você escolhe quem entra depois da rodada).
+ */
+export function rodadaDupla(e: Estado, t: Treinador, campo: Campo): Acao[] {
+  type Lutador = { lado: "meu" | "dele"; slot: number };
+  const monDe = (l: Lutador): (Mon | Rival) | null => {
+    const k = (l.lado === "meu" ? campo.meu : campo.dele)[l.slot];
+    return k === null || k === undefined ? null : l.lado === "meu" ? e.time[k] : t.time[k];
+  };
+  const todos: Lutador[] = [0, 1].flatMap((s) => [{ lado: "meu" as const, slot: s }, { lado: "dele" as const, slot: s }]);
+  const ordem = todos
+    .filter((l) => (monDe(l)?.vida ?? 0) > 0)
+    .map((l) => ({ l, vel: P(monDe(l)!.id).stats[5], sorteio: sorte(e) }))
+    .sort((a, b) => b.vel - a.vel || a.sorteio - b.sorteio)
+    .map((x) => x.l);
+  const acoes: Acao[] = [];
+  for (const l of ordem) {
+    const atk = monDe(l);
+    if (!atk || atk.vida <= 0) continue;
+    const outro = l.lado === "meu" ? "dele" : "meu";
+    const opcoes = [0, 1]
+      .map((s) => ({ mon: monDe({ lado: outro, slot: s }), slot: s }))
+      .filter((o): o is { mon: Mon | Rival; slot: number } => !!o.mon && o.mon.vida > 0)
+      .map((o) => ({ ...o, max: "vidaMax" in o.mon ? o.mon.vidaMax : vidaMax(o.mon) }));
+    if (!opcoes.length) break;
+    const alvo = alvoDe(atk, opcoes), mult = melhorEfeito(atk.id, alvo.mon.id);
+    const dano = Math.min(alvo.mon.vida, golpe(e, atk, alvo.mon, false, true));
+    alvo.mon.vida -= dano;
+    const acao: Acao = { lado: l.lado, slot: l.slot, alvoSlot: alvo.slot, dano, mult, caiu: alvo.mon.vida <= 0 };
+    if (acao.caiu && outro === "dele") {
+      e.derrotados++;
+      acao.xp = ganharXp(e, atk as Mon, alvo.mon, false);
+      const reserva = t.time.findIndex((x, j) => x.vida > 0 && !campo.dele.includes(j));
+      campo.dele[alvo.slot] = reserva >= 0 ? reserva : null;
+      if (reserva >= 0) acao.entra = reserva;
+    }
+    acoes.push(acao);
+    if (!t.time.some((x) => x.vida > 0) || !vivos(e).length) break;
+  }
+  return acoes;
 }
 
 export function textoDeCompartilhar(e: Estado): string {
