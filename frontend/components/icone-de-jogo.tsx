@@ -71,31 +71,9 @@ export default function IconeDeJogo({ jogo }: { jogo: Jogo }) {
         </Moldura>
       );
     case "maior-menor":
-      // Dois Pokémon frente a frente e as setas de maior e menor
-      return (
-        <Moldura fundo="linear-gradient(135deg, #4a3266 0 50%, #2d2142 50% 100%)">
-          <Sprite id={25} tam={40} tamSm={48} className="absolute right-0.5 top-0.5" />
-          <Sprite id={143} tam={46} tamSm={56} className="absolute bottom-0 left-0" />
-          <span className="absolute left-1/2 top-1/2 flex size-7 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full bg-white shadow-[0_2px_0_rgb(0_0_0/0.3)] sm:size-8">
-            <svg viewBox="0 0 12 14" className="h-3.5 w-3 sm:h-4" fill="#4a3266">
-              <path d="M6 0 L11 5 H1 Z M6 14 L1 9 H11 Z" />
-            </svg>
-          </span>
-        </Moldura>
-      );
+      return <IconeMaiorOuMenor />;
     case "masmorra":
-      // Chão de pedra iluminado por uma tocha, no escuro
-      return (
-        <Moldura fundo="radial-gradient(circle at 50% 62%, #ffb54770 0 14%, #3a2f45 38%, #0d0b12 72%)">
-          <div className="absolute inset-x-0 bottom-0 grid h-5 grid-cols-4 gap-px bg-[#1c1822] sm:h-6">
-            {["#5d5668", "#736b80", "#4a4454", "#5d5668"].map((c, i) => (
-              <span key={i} style={{ background: c }} className="shadow-[inset_0_2px_0_rgb(255_255_255/0.15)]" />
-            ))}
-          </div>
-          <Sprite id={41} tam={48} tamSm={58} className="absolute left-1/2 top-3 -translate-x-1/2 sm:top-3.5" />
-          <span className="absolute bottom-4 right-2.5 h-3 w-2 rounded-full bg-[#ff9a3d] shadow-[0_0_10px_4px_#ffb54799] sm:bottom-5" />
-        </Moldura>
-      );
+      return <IconeMasmorra />;
     case "duelo":
       // Duas cartas: a sua, virada pra cima, e a do rival, de costas
       return (
@@ -121,4 +99,153 @@ export default function IconeDeJogo({ jogo }: { jogo: Jogo }) {
         </Moldura>
       );
   }
+}
+
+/** Dois pódios de alturas diferentes: quem tem mais? O Pikachu no alto e o Snorlax embaixo,
+ *  porque no Maior ou Menor o maior nem sempre é o que parece. */
+function IconeMaiorOuMenor() {
+  return (
+    <Moldura fundo="radial-gradient(circle at 70% 18%, #7a58b8 0 12%, #4a3270 46%, #2a1c42 100%)">
+      <svg viewBox="0 0 80 80" className="absolute inset-0 size-full" shapeRendering="crispEdges" aria-hidden>
+        {/* raios de luz do palco */}
+        <path d="M52 0 L66 0 L78 36 L60 36 Z" fill="#ffffff" opacity="0.07" />
+        <path d="M30 0 L38 0 L34 50 L22 50 Z" fill="#ffffff" opacity="0.05" />
+        {/* pódio baixo (o que tem menos) */}
+        <rect x="5" y="56" width="31" height="24" fill="#5c43a0" />
+        <rect x="5" y="56" width="31" height="3" fill="#9d86e6" />
+        <rect x="32" y="59" width="4" height="21" fill="#46327f" />
+        <rect x="9" y="64" width="6" height="2" fill="#7e66cc" />
+        {/* pódio alto (o que tem mais) */}
+        <rect x="44" y="36" width="31" height="44" fill="#e3a82f" />
+        <rect x="44" y="36" width="31" height="3" fill="#ffe08a" />
+        <rect x="71" y="39" width="4" height="41" fill="#b9831c" />
+        {/* sombras dos Pokémon */}
+        <rect x="9" y="54" width="23" height="2" fill="#000" opacity="0.3" />
+        <rect x="50" y="34" width="19" height="2" fill="#000" opacity="0.3" />
+      </svg>
+      <Sprite id={143} tam={33} tamSm={40} className="absolute" style={{ left: "7%", bottom: "29%" }} />
+      <Sprite id={25} tam={32} tamSm={38} className="absolute" style={{ right: "7%", bottom: "54%" }} />
+      {/* selo de maior ou menor, na frente do pódio */}
+      <span className="absolute flex h-[28px] w-[19px] -translate-x-1/2 flex-col items-center justify-center gap-[3px] rounded-full bg-white shadow-[0_2px_0_rgb(0_0_0/0.25)] sm:h-[32px] sm:w-[21px]" style={{ left: "72%", top: "58%" }}>
+        <svg viewBox="0 0 10 6" className="h-[6px] w-[10px]" aria-hidden>
+          <path d="M5 0 L10 6 H0 Z" fill="#1f9a55" />
+        </svg>
+        <svg viewBox="0 0 10 6" className="h-[6px] w-[10px]" aria-hidden>
+          <path d="M0 0 H10 L5 6 Z" fill="#e0354c" />
+        </svg>
+      </span>
+    </Moldura>
+  );
+}
+
+const T = 16; // cada casa do mapa, em unidades do desenho (o ícone tem 5×5 casas)
+
+function Pedra({ x, y }: { x: number; y: number }) {
+  const ox = x * T, oy = y * T;
+  return (
+    <g>
+      <rect x={ox} y={oy} width={T} height={T} fill="#3a3443" />
+      {[[0, 0], [8, 0], [0, 8], [8, 8]].map(([dx, dy], k) => (
+        <g key={k}>
+          <rect x={ox + dx + 1} y={oy + dy + 1} width={6} height={6} fill={k === 1 ? "#736b80" : "#5d5668"} />
+          <rect x={ox + dx + 1} y={oy + dy + 1} width={6} height={1} fill="#8a8296" />
+          <rect x={ox + dx + 1} y={oy + dy + 6} width={6} height={1} fill="#2c2734" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function Grama({ x, y }: { x: number; y: number }) {
+  const ox = x * T, oy = y * T;
+  const laminas = [[2, 7], [4, 10], [6, 8], [8, 11], [10, 7], [12, 9], [13, 6]];
+  return (
+    <g>
+      <Pedra x={x} y={y} />
+      <rect x={ox + 1} y={oy + 13} width={14} height={2} fill="#1d3f22" />
+      {laminas.map(([lx, h], k) => (
+        <g key={k}>
+          <rect x={ox + lx} y={oy + 14 - h} width={1} height={h} fill="#46a04c" />
+          <rect x={ox + lx} y={oy + 14 - h} width={1} height={2} fill="#9be88a" />
+          <rect x={ox + lx} y={oy + 11} width={1} height={3} fill="#2e6b34" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function Escada({ x, y }: { x: number; y: number }) {
+  const ox = x * T, oy = y * T;
+  return (
+    <g>
+      <rect x={ox} y={oy} width={T} height={T} fill="#1d1922" />
+      <rect x={ox + 2} y={oy + 2} width={12} height={12} fill="#050407" />
+      <rect x={ox + 2} y={oy + 2} width={12} height={2} fill="#a79eb3" />
+      <rect x={ox + 3} y={oy + 5} width={10} height={2} fill="#756d80" />
+      <rect x={ox + 4} y={oy + 8} width={8} height={2} fill="#4b4456" />
+      <rect x={ox + 5} y={oy + 11} width={6} height={1} fill="#2d2834" />
+      <rect x={ox + 1} y={oy + 1} width={14} height={1} fill="#ffc46a" opacity="0.8" />
+    </g>
+  );
+}
+
+/** Cantos dourados: as casas aonde dá pra andar, como no jogo */
+function Cantos({ x, y }: { x: number; y: number }) {
+  const ox = x * T, oy = y * T, a = 2, l = 4, c = "#ffd68c";
+  const L = (px: number, py: number, w: number, h: number) => <rect x={px} y={py} width={w} height={h} fill={c} />;
+  return (
+    <g>
+      {L(ox + a, oy + a, l, 1)}{L(ox + a, oy + a, 1, l)}
+      {L(ox + T - a - l, oy + a, l, 1)}{L(ox + T - a - 1, oy + a, 1, l)}
+      {L(ox + a, oy + T - a - 1, l, 1)}{L(ox + a, oy + T - a - l, 1, l)}
+      {L(ox + T - a - l, oy + T - a - 1, l, 1)}{L(ox + T - a - 1, oy + T - a - l, 1, l)}
+    </g>
+  );
+}
+
+/** O jogo visto de cima: a chama do Charmander é a tocha que ilumina as casas em volta. */
+function IconeMasmorra() {
+  const escuras = [
+    [1, 1], [3, 1], [1, 3], [3, 3], [2, 0], [0, 2], [4, 2], [2, 4],
+  ];
+  return (
+    <Moldura fundo="#07060b">
+      <svg viewBox="0 0 80 80" className="absolute inset-0 size-full" shapeRendering="crispEdges" aria-hidden>
+        <defs>
+          <pattern id="icone-masmorra-pontos" width="4" height="4" patternUnits="userSpaceOnUse">
+            <rect width="1" height="1" fill="#ffffff" opacity="0.06" />
+          </pattern>
+          <radialGradient id="icone-masmorra-luz" cx="40" cy="42" r="40" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#07060b" stopOpacity="0" />
+            <stop offset="0.4" stopColor="#07060b" stopOpacity="0" />
+            <stop offset="0.62" stopColor="#07060b" stopOpacity="0.5" />
+            <stop offset="0.85" stopColor="#07060b" stopOpacity="0.93" />
+            <stop offset="1" stopColor="#07060b" stopOpacity="1" />
+          </radialGradient>
+          <radialGradient id="icone-masmorra-calor" cx="37" cy="40" r="30" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#ffa24a" stopOpacity="0.45" />
+            <stop offset="1" stopColor="#ffa24a" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="80" height="80" fill="url(#icone-masmorra-pontos)" />
+        {/* casas já vistas, que a luz quase não alcança */}
+        {escuras.map(([x, y]) => (
+          <Pedra key={`${x}-${y}`} x={x} y={y} />
+        ))}
+        {/* a cruz iluminada: você no meio, grama em cima, escada à direita */}
+        <Pedra x={2} y={2} />
+        <Grama x={2} y={1} />
+        <Pedra x={1} y={2} />
+        <Escada x={3} y={2} />
+        <Pedra x={2} y={3} />
+        <rect width="80" height="80" fill="url(#icone-masmorra-luz)" />
+        <rect width="80" height="80" fill="url(#icone-masmorra-calor)" />
+        <Cantos x={3} y={2} />
+        <Cantos x={2} y={1} />
+        {/* sombra de quem está no meio */}
+        <rect x="33" y="46" width="14" height="2" fill="#000" opacity="0.45" />
+      </svg>
+      <Sprite id={4} tam={30} tamSm={36} className="absolute left-1/2" style={{ top: "31%", transform: "translateX(-50%) scaleX(-1)" }} />
+    </Moldura>
+  );
 }
