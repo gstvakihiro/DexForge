@@ -16,7 +16,9 @@ import { BAYER, gerarTerreno, icone, LW, OBJ, T } from "./pixel";
 import {
   alvoChefe,
   ANDARES,
+  ANDAR_DA_FURIA,
   caminhoAte,
+  furiaDoAbismo,
   quemVe,
   rodadaDupla,
   tipoDeTreinador,
@@ -645,7 +647,7 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
         <button class="modo" data-acao="livre"><b>Partida livre</b><span>Um mapa novo a cada vez, com as melhorias do Acampamento</span><small>${recordes.livre ? `Seu recorde: andar ${recordes.livre}` : "Ainda sem recorde"}</small></button>
         ${
           conquistou
-            ? `<button class="modo abismo" data-acao="infinito"><b>Abismo sem fundo</b><span>Os andares não acabam: um chefe a cada 5. Até onde você desce?</span><small>${recordes.infinito ? `Seu recorde: andar ${recordes.infinito}` : "Ainda sem recorde"}</small></button>`
+            ? `<button class="modo abismo" data-acao="infinito"><b>Abismo sem fundo</b><span>Os andares não acabam: um chefe a cada 5, e do 20 pra baixo o Abismo fica cada vez mais bravo. Até onde você desce?</span><small>${recordes.infinito ? `Seu recorde: andar ${recordes.infinito}` : "Ainda sem recorde"}</small></button>`
             : `<button class="modo abismo" disabled><b>Abismo sem fundo</b><span>Conquiste os 10 andares da masmorra para liberar</span><small>Bloqueado</small></button>`
         }
       </div>
@@ -908,10 +910,17 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
     const ev = e.evento ? EVENTOS[e.evento] : null;
     const frase = chefe ? "Um chefe guarda a escada deste andar." : ac ? `Dizem que um chefe do tipo ${tiposTxt} espera no andar ${ac.alvo}.` : "";
     log(`Andar ${e.andar}: ${ev ? ev.nome : tema(e.andar).nome}.${frase ? " " + frase : ""}${ev ? " " + ev.aviso : ""}`);
+    if (e.andar === ANDAR_DA_FURIA + 1)
+      log("O Abismo ficou bravo: daqui pra baixo, os Pokémon sobem de nível mais rápido e batem mais forte a cada andar.");
+    const furia = Math.round((furiaDoAbismo(e.andar) - 1) * 100);
     fechar();
     salvar();
     tocar("descer");
-    faixa(`Andar ${e.andar}`, ev ? ev.nome : tema(e.andar).nome, chefe ? "Um chefe guarda a escada" : ac ? `Chefe do tipo ${tiposTxt} no andar ${ac.alvo}` : ev ? ev.aviso : "");
+    faixa(
+      `Andar ${e.andar}`,
+      ev ? ev.nome : tema(e.andar).nome,
+      chefe ? "Um chefe guarda a escada" : ac ? `Chefe do tipo ${tiposTxt} no andar ${ac.alvo}` : ev ? ev.aviso : furia ? `Fúria do Abismo: os Pokémon batem ${furia}% mais forte` : ""
+    );
   }
 
   // ---------- Batalha ----------

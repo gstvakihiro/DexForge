@@ -184,17 +184,34 @@ const ataque = (p: Poke) => Math.max(p.stats[1], p.stats[3]);
 const defesa = (p: Poke) => (p.stats[2] + p.stats[4]) / 2;
 /** O melhor multiplicador de tipo que o atacante tem contra o defensor */
 export const melhorEfeito = (atk: number, def: number) => Math.max(...P(atk).tipos.map((t) => efetividade(t, P(def).tipos)));
-export function golpe(e: Pick<Estado, "r">, a: Inimigo & { meu?: boolean }, b: Inimigo, chefe: boolean, treinador = false): number {
+export function golpe(e: Pick<Estado, "r"> & { andar?: number }, a: Inimigo & { meu?: boolean }, b: Inimigo, chefe: boolean, treinador = false): number {
   const pa = P(a.id), pb = P(b.id), mult = melhorEfeito(a.id, b.id);
   const base = ((2 * a.nivel) / 5 + 2) * 55 * (ataque(pa) / defesa(pb)) / 50 + 2;
   // Seu time bate mais forte que os selvagens (você é o herói); chefes compensam,
   // e os Pokémon de treinador ficam no meio (são treinados, mas não são chefes)
-  const lado = a.meu ? 1.2 : chefe ? 1.1 : treinador ? 1 : 0.85;
+  const lado = (a.meu ? 1.2 : chefe ? 1.1 : treinador ? 1 : 0.85) * (a.meu ? 1 : furiaDoAbismo(e.andar ?? 1));
   return Math.max(1, Math.round(base * mult * (0.85 + sorte(e) * 0.15) * lado));
 }
 export const xpPara = (n: number) => 4 + n * 3;
-/** A partir do andar 2 os selvagens já vêm mais fortes, e do 6 em diante sobem mais um nível por andar */
-export const nivelDoAndar = (andar: number) => 1 + andar * 2 + (andar >= 2 ? AJUSTE_DO_ANDAR_2 : 0) + Math.max(0, andar - 5);
+/**
+ * A partir do andar 2 os selvagens já vêm mais fortes, do 6 em diante sobem mais um nível por andar,
+ * e no Abismo, depois do andar 20, mais dois.
+ */
+export const nivelDoAndar = (andar: number) =>
+  1 + andar * 2 + (andar >= 2 ? AJUSTE_DO_ANDAR_2 : 0) + Math.max(0, andar - 5) + Math.max(0, andar - ANDAR_DA_FURIA) * 2;
+/** Do andar 20 em diante o Abismo fica bravo: os Pokémon de lá batem 3% mais forte a cada andar */
+export const ANDAR_DA_FURIA = 20;
+export const furiaDoAbismo = (andar: number) => 1 + Math.max(0, andar - ANDAR_DA_FURIA) * 0.03;
+/**
+ * No Abismo (depois do andar 10), a experiência depende da diferença de nível, como nos jogos
+ * mais novos: vencer alguém bem mais fraco rende pouco, e alguém mais forte rende mais.
+ * Assim o time acompanha os andares em vez de disparar.
+ */
+export function fatorDeXp(andar: number, nivelDoInimigo: number, nivelDoSeu: number): number {
+  if (andar <= ANDARES) return 1;
+  const f = ((2 * nivelDoInimigo + 10) / (nivelDoInimigo + nivelDoSeu + 10)) ** 2.5;
+  return Math.min(1.5, Math.max(0.1, f));
+}
 export const AJUSTE_DO_ANDAR_2 = 3;
 /** Os Pokémon que aparecem num andar: mais fortes quanto mais fundo (sem lendários) */
 export function poolDoAndar(andar: number): Poke[] {
@@ -371,10 +388,11 @@ export function subirTime(e: Estado) {
 
 /** Ganha XP depois de vencer (quem lutou leva tudo; os outros vivos, metade) */
 export function ganharXp(e: Estado, lutador: Mon, inimigo: Inimigo, chefe: boolean): number {
-  const ganho = Math.round(inimigo.nivel * (chefe ? 6 : 3));
+  const base = inimigo.nivel * (chefe ? 6 : 3), ganho = Math.round(base * fatorDeXp(e.andar, inimigo.nivel, lutador.nivel));
   e.time.forEach((t) => {
     if (t.vida <= 0) return;
-    t.xp += t === lutador ? ganho : Math.round(ganho / 2);
+    const fator = fatorDeXp(e.andar, inimigo.nivel, t.nivel);
+    t.xp += Math.round((t === lutador ? base : base / 2) * fator);
     while (t.xp >= xpPara(t.nivel)) {
       t.xp -= xpPara(t.nivel);
       t.nivel++;

@@ -137,7 +137,8 @@ um andar antes. Sem energia, o time se cansa a cada passo e pode desmaiar. Toda 
 **brasas**, que compram melhorias permanentes no **Acampamento** (mais energia, um quarto lugar no
 time, enxergar na diagonal...). As melhorias valem só na **Partida livre** e no **Abismo sem
 fundo**, o modo infinito liberado depois de conquistar os 10 andares (um chefe a cada 5 andares e
-placar de recordes): a Masmorra do Dia sai da semente da data, é igual para todo mundo, vale uma
+placar de recordes; lá a experiência depende da diferença de nível, como nos jogos mais novos, e do
+andar 20 em diante a **fúria do Abismo** deixa os Pokémon mais fortes a cada andar): a Masmorra do Dia sai da semente da data, é igual para todo mundo, vale uma
 partida e entra no placar. De vez em quando aparece um Pokémon **brilhante** (raro e mais forte) ou
 um **andar especial** (escuro, sala do tesouro ou ninho de um tipo só). Em cada andar ficam
 **treinadores** que combinam com o lugar (Montanhista nas cavernas, Treinadora de Gelo na gruta de

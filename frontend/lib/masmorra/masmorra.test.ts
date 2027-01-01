@@ -18,6 +18,9 @@ import {
   textoDeCompartilhar,
   vidaMax,
   vizinhos,
+  fatorDeXp,
+  furiaDoAbismo,
+  nivelDoAndar,
   caminhoAte,
   descerPara,
   quemVe,
@@ -196,5 +199,20 @@ describe("Masmorra", () => {
     expect(e.itens.pocao).toBe(antes + 1);
     expect(t.vencido).toBe(true);
     expect(e.vencidos).toBe(1);
+  });
+
+  it("Abismo: experiência pela diferença de nível e fúria depois do andar 20", () => {
+    // Nos 10 andares nada muda
+    expect(fatorDeXp(10, 20, 80)).toBe(1);
+    expect(furiaDoAbismo(10)).toBe(1);
+    expect(nivelDoAndar(20)).toBe(59);
+    // No Abismo: mesmo nível rende o normal, muito acima rende bem menos, abaixo rende mais (até 1,5×)
+    expect(fatorDeXp(15, 50, 50)).toBeCloseTo(1);
+    expect(fatorDeXp(15, 50, 100)).toBeLessThan(0.4);
+    expect(fatorDeXp(15, 50, 100)).toBeGreaterThanOrEqual(0.1);
+    expect(fatorDeXp(15, 100, 20)).toBe(1.5);
+    // Do 21 em diante: +2 níveis e +3% de força a cada andar
+    expect(nivelDoAndar(21) - nivelDoAndar(20)).toBe(5);
+    expect(furiaDoAbismo(30)).toBeCloseTo(1.3);
   });
 });
