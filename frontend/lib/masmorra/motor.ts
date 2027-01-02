@@ -129,6 +129,8 @@ const DIR_TREINADORES = "/masmorra/treinadores";
 const LARGURA_DO_SPRITE: Record<string, number> = { gemeas: 96, campistas: 96 };
 const LARGURA_NO_MAPA: Record<string, number> = { gemeas: 26, campistas: 26 };
 const DE_COSTAS = new Set(["gelo"]);
+/** Altura da faixa de teto em cima do mapa, em casas (igual ao CSS de .palco e .mapa) */
+const TETO = 0.4;
 function boneco(id: string, escala = 1, retrato = false) {
   const larg = LARGURA_DO_SPRITE[id] ?? 56;
   const img = `<img class="boneco" src="${DIR_TREINADORES}/${id}.png" alt="" width="${larg * escala}" height="${96 * escala}">`;
@@ -384,8 +386,16 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
     cB.fillStyle = g;
     cB.fillRect(0, 0, LW, LW);
     cB.globalCompositeOperation = "source-over";
-    // Ampliação, sem suavizar
-    const D = tela.width, S = D / N;
+    // Ampliação, sem suavizar. Em cima do mapa fica uma faixa de teto, para a cabeça de
+    // quem está na primeira linha (treinadores, seu Pokémon) não ser cortada pela borda.
+    const D = tela.width, S = D / N, topo = tela.height - D;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const teto = ctx.createLinearGradient(0, 0, 0, topo);
+    teto.addColorStop(0, "#06050a");
+    teto.addColorStop(1, "#110e18");
+    ctx.fillStyle = teto;
+    ctx.fillRect(0, 0, D, topo);
+    ctx.setTransform(1, 0, 0, 1, 0, topo);
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(baixa, 0, 0, D, D);
     // Casas ao alcance: cantos dourados que piscam
@@ -509,7 +519,11 @@ export function montarMasmorra(raiz: HTMLElement, op: OpcoesMasmorra): () => voi
   function medir() {
     const dpr = window.devicePixelRatio || 1;
     const D = Math.max(LW, Math.round(($("palco").clientWidth * dpr) / LW) * LW);
-    if (tela.width !== D) tela.width = tela.height = D;
+    const topo = Math.round((D / N) * TETO);
+    if (tela.width !== D || tela.height !== D + topo) {
+      tela.width = D;
+      tela.height = D + topo;
+    }
     sujo = true;
     quadro(performance.now());
   }

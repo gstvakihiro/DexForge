@@ -43,9 +43,9 @@
 .masmorra .trilho i{display:block;height:100%;background:linear-gradient(90deg,#ff7a2e,var(--ambar));border-radius:99px;transition:width .3s}
 .masmorra .energia.baixa .trilho i{background:var(--vida-baixa)}
 .masmorra .energia.baixa b{color:var(--vida-baixa)}
-.masmorra .palco{position:relative;width:min(100%,540px);aspect-ratio:1;border-radius:14px;overflow:hidden;background:#06050a;box-shadow:0 0 0 2px #000,0 0 0 4px #ffffff12,0 20px 40px -14px #000}
+.masmorra .palco{position:relative;width:min(100%,540px);aspect-ratio:7/7.4;border-radius:14px;overflow:hidden;background:#06050a;box-shadow:0 0 0 2px #000,0 0 0 4px #ffffff12,0 20px 40px -14px #000}
 .masmorra #mm-tela{display:block;position:absolute;inset:0;width:100%;height:100%}
-.masmorra .mapa{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr)}
+.masmorra .mapa{position:absolute;inset:auto 0 0;height:calc(100% * 7 / 7.4);display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr)}
 .masmorra .casa{border:0;background:none;padding:0;margin:0;border-radius:6px}
 .masmorra .casa:disabled{cursor:default}
 .masmorra .casa.alcance{cursor:pointer}
